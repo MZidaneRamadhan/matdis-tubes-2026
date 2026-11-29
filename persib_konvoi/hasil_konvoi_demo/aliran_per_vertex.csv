@@ -1,0 +1,105 @@
+﻿skenario,vertex_id,nama,jenis,titik_macet,kapasitas_parkir,aliran_masuk,aliran_keluar,parkir_terisi,utilisasi_parkir,sisi_min_cut
+normal,GS,Gedung Sate (titik awal Gmaps),Gmaps,False,,0,0,,,T
+normal,VD,Viaduct (titik transit Gmaps),Gmaps,False,,400,400,,,S
+normal,E1,Pintu masuk utara (Jl. Merdeka / BIP),Pintu masuk,True,,400,400,,,S
+normal,E2,Pintu masuk timur (Jl. Asia Afrika No.186),Pintu masuk,False,,900,900,,,S
+normal,E3,Pintu masuk barat (arah Jl. Sudirman),Pintu masuk,False,,1100,1100,,,S
+normal,E4,Pintu masuk selatan (arah Jl. Otista),Pintu masuk,False,,300,300,,,S
+normal,J1,Jl. Braga utara (Braga Citywalk),Simpul koridor,True,,400,400,,,S
+normal,J2,Jl. Tamblong No.3,Simpul koridor,False,,0,0,,,S
+normal,J3,Jl. Veteran (menuju Asia Afrika),Simpul koridor,False,,0,0,,,S
+normal,J4,Persimpangan Lembong-Tamblong-Veteran,Simpul koridor,False,,0,0,,,S
+normal,J5,Simpang Braga dan Asia Afrika,Simpul koridor,True,,900,900,,,S
+normal,J6,Alun-Alun (Asia Afrika barat),Simpul koridor,True,,800,800,,,S
+normal,J7,Jl. Banceuy,Simpul koridor,False,,0,0,,,S
+normal,J8,Jl. Lengkong Besar (Berkah 11),Simpul koridor,False,,0,0,,,S
+normal,J9,Simpang Lima,Simpul koridor,True,,0,0,,,T
+normal,J10,JPO Asia Afrika (finis),Simpul koridor,True,,500,500,,,S
+normal,P1,Basement Alun-Alun,Kantong parkir,False,500.0,500,500,500,1.0,S
+normal,P2,Eks Palaguna,Kantong parkir,False,500.0,500,500,500,1.0,S
+normal,P3,Dalem Kaum,Kantong parkir,False,300.0,300,300,300,1.0,S
+normal,P4,Cikapundung,Kantong parkir,False,400.0,400,400,400,1.0,S
+normal,P5,Jl. ABC,Kantong parkir,False,400.0,400,400,400,1.0,S
+normal,P6,Parkir tepi Jl. Sudirman,Kantong parkir,False,300.0,1100,1100,300,1.0,S
+normal,P7,Parkir Jl. Otista,Kantong parkir,False,300.0,300,300,300,1.0,S
+normal,S0,Sumber virtual,Sumber,False,,0,2700,,,S
+normal,S,Gerbang sumber,Gerbang sumber,False,,2700,2700,,,S
+normal,T,Tujuan / sink,Tujuan,False,,2700,0,,,T
+konvoi,GS,Gedung Sate (titik awal Gmaps),Gmaps,False,,0,0,,,T
+konvoi,VD,Viaduct (titik transit Gmaps),Gmaps,False,,400,400,,,S
+konvoi,E1,Pintu masuk utara (Jl. Merdeka / BIP),Pintu masuk,True,,400,400,,,S
+konvoi,E2,Pintu masuk timur (Jl. Asia Afrika No.186),Pintu masuk,False,,900,900,,,S
+konvoi,E3,Pintu masuk barat (arah Jl. Sudirman),Pintu masuk,False,,1100,1100,,,S
+konvoi,E4,Pintu masuk selatan (arah Jl. Otista),Pintu masuk,False,,300,300,,,S
+konvoi,J1,Jl. Braga utara (Braga Citywalk),Simpul koridor,True,,400,400,,,S
+konvoi,J2,Jl. Tamblong No.3,Simpul koridor,False,,0,0,,,S
+konvoi,J3,Jl. Veteran (menuju Asia Afrika),Simpul koridor,False,,0,0,,,S
+konvoi,J4,Persimpangan Lembong-Tamblong-Veteran,Simpul koridor,False,,0,0,,,S
+konvoi,J5,Simpang Braga dan Asia Afrika,Simpul koridor,True,,900,900,,,S
+konvoi,J6,Alun-Alun (Asia Afrika barat),Simpul koridor,True,,800,800,,,S
+konvoi,J7,Jl. Banceuy,Simpul koridor,False,,0,0,,,S
+konvoi,J8,Jl. Lengkong Besar (Berkah 11),Simpul koridor,False,,0,0,,,S
+konvoi,J9,Simpang Lima,Simpul koridor,True,,0,0,,,T
+konvoi,J10,JPO Asia Afrika (finis),Simpul koridor,True,,500,500,,,S
+konvoi,P1,Basement Alun-Alun,Kantong parkir,False,500.0,500,500,500,1.0,S
+konvoi,P2,Eks Palaguna,Kantong parkir,False,500.0,500,500,500,1.0,S
+konvoi,P3,Dalem Kaum,Kantong parkir,False,300.0,300,300,300,1.0,S
+konvoi,P4,Cikapundung,Kantong parkir,False,400.0,400,400,400,1.0,S
+konvoi,P5,Jl. ABC,Kantong parkir,False,400.0,400,400,400,1.0,S
+konvoi,P6,Parkir tepi Jl. Sudirman,Kantong parkir,False,300.0,1100,1100,300,1.0,S
+konvoi,P7,Parkir Jl. Otista,Kantong parkir,False,300.0,300,300,300,1.0,S
+konvoi,S0,Sumber virtual,Sumber,False,,0,2700,,,S
+konvoi,S,Gerbang sumber,Gerbang sumber,False,,2700,2700,,,S
+konvoi,T,Tujuan / sink,Tujuan,False,,2700,0,,,T
+normal_jalan_saja,GS,Gedung Sate (titik awal Gmaps),Gmaps,False,,0,0,,,T
+normal_jalan_saja,VD,Viaduct (titik transit Gmaps),Gmaps,False,,3400,3400,,,S
+normal_jalan_saja,E1,Pintu masuk utara (Jl. Merdeka / BIP),Pintu masuk,True,,3400,3400,,,S
+normal_jalan_saja,E2,Pintu masuk timur (Jl. Asia Afrika No.186),Pintu masuk,False,,8043,8043,,,S
+normal_jalan_saja,E3,Pintu masuk barat (arah Jl. Sudirman),Pintu masuk,False,,3400,3400,,,S
+normal_jalan_saja,E4,Pintu masuk selatan (arah Jl. Otista),Pintu masuk,False,,3400,3400,,,S
+normal_jalan_saja,J1,Jl. Braga utara (Braga Citywalk),Simpul koridor,True,,3400,3400,,,T
+normal_jalan_saja,J2,Jl. Tamblong No.3,Simpul koridor,False,,3175,3175,,,S
+normal_jalan_saja,J3,Jl. Veteran (menuju Asia Afrika),Simpul koridor,False,,3175,3175,,,S
+normal_jalan_saja,J4,Persimpangan Lembong-Tamblong-Veteran,Simpul koridor,False,,3175,3175,,,S
+normal_jalan_saja,J5,Simpang Braga dan Asia Afrika,Simpul koridor,True,,8043,8043,,,S
+normal_jalan_saja,J6,Alun-Alun (Asia Afrika barat),Simpul koridor,True,,1243,1243,,,T
+normal_jalan_saja,J7,Jl. Banceuy,Simpul koridor,False,,0,0,,,T
+normal_jalan_saja,J8,Jl. Lengkong Besar (Berkah 11),Simpul koridor,False,,0,0,,,S
+normal_jalan_saja,J9,Simpang Lima,Simpul koridor,True,,0,0,,,T
+normal_jalan_saja,J10,JPO Asia Afrika (finis),Simpul koridor,True,,4643,4643,,,T
+normal_jalan_saja,P1,Basement Alun-Alun,Kantong parkir,False,500.0,1243,1243,1243,2.486,T
+normal_jalan_saja,P2,Eks Palaguna,Kantong parkir,False,500.0,3400,3400,3400,6.8,T
+normal_jalan_saja,P3,Dalem Kaum,Kantong parkir,False,300.0,0,0,0,0.0,T
+normal_jalan_saja,P4,Cikapundung,Kantong parkir,False,400.0,3400,3400,3400,8.5,T
+normal_jalan_saja,P5,Jl. ABC,Kantong parkir,False,400.0,3400,3400,3400,8.5,T
+normal_jalan_saja,P6,Parkir tepi Jl. Sudirman,Kantong parkir,False,300.0,3400,3400,3400,11.333,T
+normal_jalan_saja,P7,Parkir Jl. Otista,Kantong parkir,False,300.0,3400,3400,3400,11.333,T
+normal_jalan_saja,S0,Sumber virtual,Sumber,False,,0,18243,,,S
+normal_jalan_saja,S,Gerbang sumber,Gerbang sumber,False,,18243,18243,,,S
+normal_jalan_saja,T,Tujuan / sink,Tujuan,False,,18243,0,,,T
+konvoi_jalan_saja,GS,Gedung Sate (titik awal Gmaps),Gmaps,False,,0,0,,,T
+konvoi_jalan_saja,VD,Viaduct (titik transit Gmaps),Gmaps,False,,2040,2040,,,S
+konvoi_jalan_saja,E1,Pintu masuk utara (Jl. Merdeka / BIP),Pintu masuk,True,,2040,2040,,,S
+konvoi_jalan_saja,E2,Pintu masuk timur (Jl. Asia Afrika No.186),Pintu masuk,False,,3963,3963,,,S
+konvoi_jalan_saja,E3,Pintu masuk barat (arah Jl. Sudirman),Pintu masuk,False,,3400,3400,,,S
+konvoi_jalan_saja,E4,Pintu masuk selatan (arah Jl. Otista),Pintu masuk,False,,3400,3400,,,S
+konvoi_jalan_saja,J1,Jl. Braga utara (Braga Citywalk),Simpul koridor,True,,2040,2040,,,T
+konvoi_jalan_saja,J2,Jl. Tamblong No.3,Simpul koridor,False,,1815,1815,,,S
+konvoi_jalan_saja,J3,Jl. Veteran (menuju Asia Afrika),Simpul koridor,False,,1815,1815,,,S
+konvoi_jalan_saja,J4,Persimpangan Lembong-Tamblong-Veteran,Simpul koridor,False,,1815,1815,,,S
+konvoi_jalan_saja,J5,Simpang Braga dan Asia Afrika,Simpul koridor,True,,3963,3963,,,S
+konvoi_jalan_saja,J6,Alun-Alun (Asia Afrika barat),Simpul koridor,True,,0,0,,,T
+konvoi_jalan_saja,J7,Jl. Banceuy,Simpul koridor,False,,0,0,,,T
+konvoi_jalan_saja,J8,Jl. Lengkong Besar (Berkah 11),Simpul koridor,False,,0,0,,,S
+konvoi_jalan_saja,J9,Simpang Lima,Simpul koridor,True,,0,0,,,T
+konvoi_jalan_saja,J10,JPO Asia Afrika (finis),Simpul koridor,True,,1923,1923,,,T
+konvoi_jalan_saja,P1,Basement Alun-Alun,Kantong parkir,False,500.0,0,0,0,0.0,T
+konvoi_jalan_saja,P2,Eks Palaguna,Kantong parkir,False,500.0,1923,1923,1923,3.846,T
+konvoi_jalan_saja,P3,Dalem Kaum,Kantong parkir,False,300.0,0,0,0,0.0,T
+konvoi_jalan_saja,P4,Cikapundung,Kantong parkir,False,400.0,2040,2040,2040,5.1,T
+konvoi_jalan_saja,P5,Jl. ABC,Kantong parkir,False,400.0,2040,2040,2040,5.1,T
+konvoi_jalan_saja,P6,Parkir tepi Jl. Sudirman,Kantong parkir,False,300.0,3400,3400,3400,11.333,T
+konvoi_jalan_saja,P7,Parkir Jl. Otista,Kantong parkir,False,300.0,3400,3400,3400,11.333,T
+konvoi_jalan_saja,S0,Sumber virtual,Sumber,False,,0,12803,,,S
+konvoi_jalan_saja,S,Gerbang sumber,Gerbang sumber,False,,12803,12803,,,S
+konvoi_jalan_saja,T,Tujuan / sink,Tujuan,False,,12803,0,,,T

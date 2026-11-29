@@ -1,0 +1,27 @@
+﻿vertex_id,nama,jenis,latitude,longitude,titik_macet,kapasitas_parkir,kategori
+GS,Gedung Sate (titik awal Gmaps),Gmaps,-6.9024715,107.6187018,False,,vertex_asli
+VD,Viaduct (titik transit Gmaps),Gmaps,-6.9142774,107.6075304,False,,vertex_asli
+E1,Pintu masuk utara (Jl. Merdeka / BIP),Pintu masuk,-6.9086653,107.6108282,True,,vertex_asli
+E2,Pintu masuk timur (Jl. Asia Afrika No.186),Pintu masuk,-6.92247,107.617287,False,,vertex_asli
+E3,Pintu masuk barat (arah Jl. Sudirman),Pintu masuk,-6.920556,107.6006172,False,,vertex_asli
+E4,Pintu masuk selatan (arah Jl. Otista),Pintu masuk,-6.9253575,107.6039925,False,,vertex_asli
+J1,Jl. Braga utara (Braga Citywalk),Simpul koridor,-6.9171186,107.6084637,True,,vertex_asli
+J2,Jl. Tamblong No.3,Simpul koridor,-6.9198842,107.612058,False,,vertex_asli
+J3,Jl. Veteran (menuju Asia Afrika),Simpul koridor,-6.9197367,107.6163291,False,,vertex_asli
+J4,Persimpangan Lembong-Tamblong-Veteran,Simpul koridor,-6.9179599,107.6125119,False,,vertex_asli
+J5,Simpang Braga dan Asia Afrika,Simpul koridor,-6.9211744,107.6091696,True,,vertex_asli
+J6,Alun-Alun (Asia Afrika barat),Simpul koridor,-6.9217845,107.6070838,True,,vertex_asli
+J7,Jl. Banceuy,Simpul koridor,-6.9182071,107.6065187,False,,vertex_asli
+J8,Jl. Lengkong Besar (Berkah 11),Simpul koridor,-6.923015,107.6118863,False,,vertex_asli
+J9,Simpang Lima,Simpul koridor,-6.9223357,107.6176812,True,,vertex_asli
+J10,JPO Asia Afrika (finis),Simpul koridor,-6.921275,107.6079203,True,,vertex_asli
+P1,Basement Alun-Alun,Kantong parkir,-6.9224258,107.6073145,False,500.0,vertex_asli
+P2,Eks Palaguna,Kantong parkir,-6.9213781,107.6080944,False,500.0,vertex_asli
+P3,Dalem Kaum,Kantong parkir,-6.9225467,107.6076762,False,300.0,vertex_asli
+P4,Cikapundung,Kantong parkir,-6.9203258,107.6082277,False,400.0,vertex_asli
+P5,Jl. ABC,Kantong parkir,-6.9192363,107.6088062,False,400.0,vertex_asli
+P6,Parkir tepi Jl. Sudirman,Kantong parkir,-6.9206,107.6014,False,300.0,vertex_asli
+P7,Parkir Jl. Otista,Kantong parkir,-6.923453,107.6044483,False,300.0,vertex_asli
+S0,Sumber virtual,Sumber,,,False,,vertex_virtual
+S,Gerbang sumber,Gerbang sumber,,,False,,vertex_virtual
+T,Tujuan / sink,Tujuan,,,False,,vertex_virtual

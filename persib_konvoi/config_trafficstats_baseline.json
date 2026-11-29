@@ -1,0 +1,135 @@
+{
+  "zoneId": "Asia/Jakarta",
+  "probeSource": "ALL",
+  "distanceUnit": "KILOMETERS",
+  "fullTraversal": false,
+  "acceptMode": "MANUAL",
+  "max_rute_per_job": 10,
+  "hari": [
+    "SAT",
+    "SUN",
+    "MON"
+  ],
+  "jam": {
+    "dasar": "02:00-04:00",
+    "mulai": 7,
+    "akhir": 24
+  },
+  "tanggal": [
+    {
+      "aktif": true,
+      "name": "AAF Sabtu 11 Juli 2026",
+      "from": "2026-07-11",
+      "to": "2026-07-11",
+      "catatan": "Festival Asia Afrika di Jl. Asia Afrika; 259.200 pengunjung (2 hari); rekayasa lalu lintas di simpang Tamblong-Asia Afrika; kantong parkir disiapkan dan parkir liar ditindak"
+    },
+    {
+      "aktif": true,
+      "name": "AAF Minggu 12 Juli 2026",
+      "from": "2026-07-12",
+      "to": "2026-07-12",
+      "catatan": "Hari kedua Festival Asia Afrika"
+    },
+    {
+      "aktif": true,
+      "name": "Sabtu biasa (Juli 2026)",
+      "from": "2026-07-01",
+      "to": "2026-07-31",
+      "excludedDaysOfWeek": [
+        "MON",
+        "TUE",
+        "WED",
+        "THU",
+        "FRI",
+        "SUN"
+      ],
+      "exclusions": [
+        "2026-07-11"
+      ],
+      "catatan": "Pembanding. Libur sekolah bisa memengaruhi Juli (belum dicek); tambahkan acara besar lain ke exclusions"
+    },
+    {
+      "aktif": true,
+      "name": "Minggu biasa (Juli 2026)",
+      "from": "2026-07-01",
+      "to": "2026-07-31",
+      "excludedDaysOfWeek": [
+        "MON",
+        "TUE",
+        "WED",
+        "THU",
+        "FRI",
+        "SAT"
+      ],
+      "exclusions": [
+        "2026-07-12"
+      ],
+      "catatan": "Pembanding"
+    },
+    {
+      "aktif": false,
+      "name": "Long weekend Sabtu 15 Agustus 2026",
+      "from": "2026-08-15",
+      "to": "2026-08-15",
+      "catatan": "Long weekend HUT RI ke-81 (15-17 Agustus). Aktifkan HANYA bila Usage Limits mencakup Agustus"
+    },
+    {
+      "aktif": false,
+      "name": "Long weekend Minggu 16 Agustus 2026",
+      "from": "2026-08-16",
+      "to": "2026-08-16",
+      "catatan": "Aktifkan bila rentang akun mencakup Agustus"
+    },
+    {
+      "aktif": false,
+      "name": "Sabtu biasa (Agustus 2026)",
+      "from": "2026-08-01",
+      "to": "2026-08-08",
+      "excludedDaysOfWeek": [
+        "MON",
+        "TUE",
+        "WED",
+        "THU",
+        "FRI",
+        "SUN"
+      ],
+      "catatan": "Pembanding (1 dan 8 Agustus)"
+    },
+    {
+      "aktif": false,
+      "name": "Minggu biasa (Agustus 2026)",
+      "from": "2026-08-02",
+      "to": "2026-08-09",
+      "excludedDaysOfWeek": [
+        "MON",
+        "TUE",
+        "WED",
+        "THU",
+        "FRI",
+        "SAT"
+      ],
+      "catatan": "Pembanding (2 dan 9 Agustus)"
+    }
+  ],
+  "pasangan_perbandingan": [
+    [
+      "AAF Sabtu 11 Juli 2026",
+      "Sabtu biasa (Juli 2026)"
+    ],
+    [
+      "AAF Minggu 12 Juli 2026",
+      "Minggu biasa (Juli 2026)"
+    ],
+    [
+      "Long weekend Sabtu 15 Agustus 2026",
+      "Sabtu biasa (Agustus 2026)"
+    ],
+    [
+      "Long weekend Minggu 16 Agustus 2026",
+      "Minggu biasa (Agustus 2026)"
+    ]
+  ],
+  "jendela_validasi": "10:00-20:00",
+  "ambang_cakupan": 0.8,
+  "label": "BASELINE KERAMAIAN JULI 2026 - BUKAN DATA KONVOI"
+}

@@ -1,0 +1,34 @@
+{
+  "zoneId": "Asia/Jakarta",
+  "probeSource": "ALL",
+  "distanceUnit": "KILOMETERS",
+  "fullTraversal": false,
+  "acceptMode": "MANUAL",
+  "max_rute_per_job": 20,
+  "hari": ["SAT", "SUN"],
+  "jam": {"dasar": "02:00-04:00", "mulai": 6, "akhir": 24},
+  "tanggal": [
+    {"aktif": true, "name": "Konvoi Minggu 24 Mei 2026", "from": "2026-05-24", "to": "2026-05-24",
+     "catatan": "Konvoi juara Super League 2025/2026 (kasus utama)"},
+    {"aktif": true, "name": "Minggu biasa (Mei-Jun 2026)", "from": "2026-05-03", "to": "2026-06-14",
+     "excludedDaysOfWeek": ["MON", "TUE", "WED", "THU", "FRI", "SAT"], "exclusions": ["2026-05-24"],
+     "catatan": "Pembanding. CEK kalender: tambahkan ke exclusions tanggal merah atau acara besar lain di rentang ini"},
+    {"aktif": true, "name": "Sabtu malam perayaan 23 Mei 2026", "from": "2026-05-23", "to": "2026-05-23",
+     "catatan": "Persib memastikan gelar Sabtu petang 23 Mei 2026; perayaan spontan malam harinya"},
+    {"aktif": true, "name": "Sabtu biasa (Mei-Jun 2026)", "from": "2026-05-02", "to": "2026-06-13",
+     "excludedDaysOfWeek": ["MON", "TUE", "WED", "THU", "FRI", "SUN"], "exclusions": ["2026-05-23"],
+     "catatan": "Pembanding untuk 23 Mei 2026. CEK kalender seperti di atas"},
+    {"aktif": false, "name": "Konvoi Sabtu 1 Juni 2024", "from": "2024-06-01", "to": "2024-06-01",
+     "catatan": "Pembanding sekunder (saran dosen). Rute 2024 berbeda dari graf, dan data >2 tahun hanya terbatas. Ubah aktif=true bila mau dicoba"},
+    {"aktif": false, "name": "Sabtu biasa (Mei-Jun 2024)", "from": "2024-05-04", "to": "2024-06-29",
+     "excludedDaysOfWeek": ["MON", "TUE", "WED", "THU", "FRI", "SUN"], "exclusions": ["2024-05-25", "2024-06-01"],
+     "catatan": "Pembanding 2024; 25 Mei 2024 dikeluarkan karena hari laga final di Si Jalak Harupat"}
+  ],
+  "pasangan_perbandingan": [
+    ["Konvoi Minggu 24 Mei 2026", "Minggu biasa (Mei-Jun 2026)"],
+    ["Sabtu malam perayaan 23 Mei 2026", "Sabtu biasa (Mei-Jun 2026)"],
+    ["Konvoi Sabtu 1 Juni 2024", "Sabtu biasa (Mei-Jun 2024)"]
+  ],
+  "jendela_validasi": "08:00-14:00",
+  "ambang_cakupan": 0.8
+}

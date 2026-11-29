@@ -1,0 +1,27 @@
+﻿edge_id,nama,lat,lon,kapasitas_smp_jam
+2,Pintu masuk utara (Jl. Merdeka / BIP) - Viaduct (titik transit Gmaps),-6.911471,107.609179,3400.0
+3,Viaduct (titik transit Gmaps) - Persimpangan Lembong-Tamblong-Veteran,-6.916119,107.610021,3400.0
+4,Persimpangan Lembong-Tamblong-Veteran - Jl. Veteran (menuju Asia Afrika),-6.918848,107.61442,3400.0
+5,Jl. Veteran (menuju Asia Afrika) - Pintu masuk timur (Jl. Asia Afrika No.186),-6.921103,107.616808,3400.0
+6,Simpang Lima - Pintu masuk timur (Jl. Asia Afrika No.186),-6.922403,107.617484,4868.0
+7,Pintu masuk timur (Jl. Asia Afrika No.186) - Simpang Braga dan Asia Afrika,-6.921822,107.613228,4868.0
+8,Simpang Braga dan Asia Afrika - JPO Asia Afrika (finis),-6.921225,107.608545,4643.0
+9,JPO Asia Afrika (finis) - Alun-Alun (Asia Afrika barat),-6.92153,107.607502,4643.0
+10,Viaduct (titik transit Gmaps) - Jl. Braga utara (Braga Citywalk),-6.915698,107.607997,3400.0
+11,Jl. Braga utara (Braga Citywalk) - Jl. Banceuy,-6.917663,107.607491,3400.0
+12,Jl. Braga utara (Braga Citywalk) - Jl. ABC,-6.918177,107.608635,3400.0
+13,Jl. ABC - Cikapundung,-6.919781,107.608517,3400.0
+14,Cikapundung - Simpang Braga dan Asia Afrika,-6.92075,107.608699,3400.0
+15,Jl. Banceuy - Cikapundung,-6.919266,107.607373,3400.0
+16,Persimpangan Lembong-Tamblong-Veteran - Jl. Tamblong No.3,-6.918922,107.612285,3400.0
+17,Jl. Tamblong No.3 - Simpang Braga dan Asia Afrika,-6.920529,107.610614,3400.0
+18,Jl. Tamblong No.3 - Jl. Lengkong Besar (Berkah 11),-6.92145,107.611972,3400.0
+19,Jl. Lengkong Besar (Berkah 11) - Simpang Braga dan Asia Afrika,-6.922095,107.610528,3400.0
+20,JPO Asia Afrika (finis) - Eks Palaguna,-6.921327,107.608007,3400.0
+21,Alun-Alun (Asia Afrika barat) - Basement Alun-Alun,-6.922105,107.607199,3400.0
+22,Basement Alun-Alun - Dalem Kaum,-6.922486,107.607495,3400.0
+23,Alun-Alun (Asia Afrika barat) - Dalem Kaum,-6.922166,107.60738,3400.0
+24,Alun-Alun (Asia Afrika barat) - Parkir tepi Jl. Sudirman,-6.921192,107.604242,3400.0
+25,Parkir tepi Jl. Sudirman - Pintu masuk barat (arah Jl. Sudirman),-6.920578,107.601009,3400.0
+26,Pintu masuk selatan (arah Jl. Otista) - Parkir Jl. Otista,-6.924405,107.60422,3400.0
+27,Parkir Jl. Otista - Alun-Alun (Asia Afrika barat),-6.922619,107.605766,3400.0
