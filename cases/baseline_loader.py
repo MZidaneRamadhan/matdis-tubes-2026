@@ -6,6 +6,14 @@ from config.settings import PROJECT_ROOT
 
 
 @dataclass(frozen=True)
+class BaselineArc:
+    arc_id: str
+    edge_id: str
+    start: str
+    end: str
+
+
+@dataclass(frozen=True)
 class BaselineObservation:
     arc_id: str
     edge_id: str
@@ -23,6 +31,7 @@ class ProxyBaseline:
     label: str
     date_label: str
     periods: tuple[str, ...]
+    arcs: tuple[BaselineArc, ...]
     observations: dict[tuple[str, str, str], BaselineObservation]
 
 
@@ -36,6 +45,18 @@ def load_proxy_baseline(path: str | Path | None = None) -> ProxyBaseline:
     )
     observations: dict[tuple[str, str, str], BaselineObservation] = {}
     periods: list[str] = []
+    arc_path = PROJECT_ROOT / "persib_konvoi" / "data" / "flow_arcs.csv"
+    with arc_path.open(encoding="utf-8-sig", newline="") as handle:
+        arcs = tuple(
+            BaselineArc(
+                arc_id=row["arc_id"],
+                edge_id=row["edge_id"],
+                start=row["from"],
+                end=row["to"],
+            )
+            for row in csv.DictReader(handle)
+            if row["jenis_arc"] == "jalan"
+        )
 
     with baseline_path.open(encoding="utf-8-sig", newline="") as handle:
         rows = csv.DictReader(handle)
@@ -47,7 +68,7 @@ def load_proxy_baseline(path: str | Path | None = None) -> ProxyBaseline:
         date_label = first_row["tanggal"]
         for row in (first_row, *rows):
             period = row["jam"]
-            if period not in periods:
+            if not period.startswith("Dasar ") and period not in periods:
                 periods.append(period)
             observation = BaselineObservation(
                 arc_id=row["arc_id"],
@@ -67,4 +88,4 @@ def load_proxy_baseline(path: str | Path | None = None) -> ProxyBaseline:
                 )
             observations[key] = observation
 
-    return ProxyBaseline(label, date_label, tuple(periods), observations)
+    return ProxyBaseline(label, date_label, tuple(periods), arcs, observations)
