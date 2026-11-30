@@ -50,6 +50,7 @@ def _baseline_popup(
     edge: GraphEdge,
     baseline: ProxyBaseline | None,
     period: str | None,
+    show_low_coverage: bool,
 ) -> str:
     if baseline is None or period is None:
         return ""
@@ -75,6 +76,11 @@ def _baseline_popup(
             if observation.speed_kmh is not None
             else "Tidak tersedia"
         )
+        low_coverage = observation.coverage_status == "RENDAH"
+        if low_coverage and not show_low_coverage:
+            speed = "Disembunyikan (cakupan rendah)"
+        elif low_coverage:
+            speed = f'<span style="color:#808080">{speed}</span>'
         coverage = (
             f"{observation.coverage:.1%}"
             if observation.coverage is not None
@@ -83,6 +89,7 @@ def _baseline_popup(
         details += (
             f"<br>{safe_direction}: {speed}"
             f" · cakupan {coverage} · {escape(observation.coverage_status)}"
+            f" · Arc {escape(observation.arc_id)}, edge {escape(observation.edge_id)}"
         )
     return details
 
@@ -93,6 +100,7 @@ def build_map(
     result: ScenarioResult | None = None,
     baseline: ProxyBaseline | None = None,
     baseline_period: str | None = None,
+    show_low_coverage: bool = False,
 ) -> folium.Map:
     graph.validate()
     center = [-6.9195, 107.6095]
@@ -125,7 +133,9 @@ def build_map(
         )
         if result:
             popup += f"<br>Algoritma: {escape(result.algorithm)}<br>Aliran: {_format(flow)} smp/jam"
-        popup += _baseline_popup(edge, baseline, baseline_period)
+        popup += _baseline_popup(
+            edge, baseline, baseline_period, show_low_coverage
+        )
         if edge.flow:
             folium.PolyLine(
                 locations=[(start.lat, start.lon), (end.lat, end.lon)],
