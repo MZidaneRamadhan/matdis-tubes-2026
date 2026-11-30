@@ -16,6 +16,7 @@ Output (folder hasil_konvoi/):
   sensitivitas.csv        max flow untuk kombinasi tingkat konvoi x kapasitas parkir x mode demand
   eksperimen_demand.csv   demand 5000, 5500, ... dengan kapasitas jalan tetap
   eksperimen_gangguan.csv pengali kapasitas jalan 1,0, 0,9, 0,8 sebagai asumsi
+  eksperimen_beban_dasar.csv sensitivitas max-flow terhadap beban dasar jalan
   eksperimen_parkir.csv   max flow normal/konvoi saat kapasitas parkir dinaikkan
   peta_konvoi.html        peta berlapis per skenario (butuh folium)
   titik_tomtom.csv        titik tengah tiap ruas untuk tomtom_flow.py
@@ -34,6 +35,7 @@ import time
 from algoritma import Network, ford_fulkerson, dinic, reachable_from
 
 BIG = 10 ** 9   # pengganti INF
+DEFAULT_BEBAN_DASAR_M = (1.0, 0.75, 0.5, 0.4, 0.3, 0.25, 0.2, 0.15, 0.1)
 
 
 # ------------------------------------------------------------ baca data
@@ -298,6 +300,72 @@ def eksperimen(verts, arcs, src, snk, lam, demand_value, jalan_mul, asumsi):
     }
 
 
+def eksperimen_beban_dasar(
+    verts,
+    arcs,
+    src,
+    snk,
+    demand_value=5000,
+    jalan_m=DEFAULT_BEBAN_DASAR_M,
+):
+    rows = []
+    for multiplier in jalan_m:
+        if not math.isfinite(multiplier) or not 0 <= multiplier <= 1:
+            raise ValueError("Pengali jalan m harus berada di antara 0 dan 1.")
+        beban_dasar_persen = round((1 - multiplier) * 100, 2)
+
+        for lam in (0.0, 1.0):
+            net, index, _, caps, eidx = build(
+                verts,
+                arcs,
+                lam,
+                1.0,
+                "asli",
+                demand_value,
+                multiplier,
+            )
+            flow, _, _, residual = dinic(net, index[src], index[snk], BIG)
+            side = reachable_from(net, residual, index[src])
+            cut = [
+                i for i, arc in enumerate(arcs)
+                if index[arc["dari"]] in side
+                and index[arc["ke"]] not in side
+                and caps[i] < BIG
+            ]
+            cut_capacity = sum(caps[i] for i in cut)
+            flows = [caps[i] - residual[eidx[i]] for i in range(len(arcs))]
+            internal_check = verifikasi_solusi(
+                verts, arcs, caps, flows, src, snk, flow, cut_capacity
+            )
+            if internal_check != "lolos":
+                raise RuntimeError(
+                    f"Verifikasi internal gagal pada beban dasar "
+                    f"{beban_dasar_persen}% (lam={lam}): {internal_check}"
+                )
+            networkx_check = nx_check(verts, arcs, caps, src, snk, flow)
+            if networkx_check != "cocok":
+                raise RuntimeError(
+                    f"Verifikasi NetworkX gagal pada beban dasar "
+                    f"{beban_dasar_persen}% (lam={lam}): {networkx_check}"
+                )
+
+            rows.append(
+                {
+                    "beban_dasar_persen": beban_dasar_persen,
+                    "lam": lam,
+                    "max_flow": int(flow),
+                    "demand_tak_terlayani": int(round(demand_value)) - int(flow),
+                    "jenis_arc_min_cut": "+".join(
+                        sorted({arcs[i]["jenis_arc"] for i in cut})
+                    ),
+                    "arc_min_cut": " ".join(
+                        f"{arcs[i]['dari']}>{arcs[i]['ke']}" for i in cut
+                    ),
+                }
+            )
+    return rows
+
+
 def eksperimen_parkir(verts, arcs, src, snk, factors):
     rows = []
     for park_mul in [*factors, None]:
@@ -431,11 +499,21 @@ def main():
                    metavar="SMP_JAM", help="deret demand dengan kapasitas jalan dan parkir tetap")
     p.add_argument("--gangguan-faktor", nargs="+", type=float, default=(1.0, 0.9, 0.8),
                    metavar="FAKTOR", help="pengali kapasitas jalan sebagai asumsi skenario")
+    p.add_argument(
+        "--beban-dasar-m",
+        nargs="+",
+        type=float,
+        default=DEFAULT_BEBAN_DASAR_M,
+        metavar="M",
+        help="pengali kapasitas jalan m=1-beban dasar; default m=1, 0.75, ..., 0.1",
+    )
     p.add_argument("--parkir-sweep", nargs="+", type=float, default=(1, 2, 3, 4, 5, 6),
                    metavar="FAKTOR", help="pengali kapasitas parkir; demand tak terbatas, ditambah skenario parkir tak terbatas")
     args = p.parse_args()
     if any(not math.isfinite(factor) or factor < 0 for factor in args.parkir_sweep):
         p.error("--parkir-sweep harus berisi angka finite dan nonnegatif")
+    if any(not math.isfinite(m) or not 0 <= m <= 1 for m in args.beban_dasar_m):
+        p.error("--beban-dasar-m harus berisi angka finite antara 0 dan 1")
 
     verts, arcs, edges = load(args.data)
     src, snk = find_terminals(verts)
@@ -459,9 +537,16 @@ def main():
     rows_gangguan = [eksperimen(verts, arcs, src, snk, 1.0, demand_asli, f,
                                 "Pengali kapasitas jalan adalah asumsi skenario, bukan kapasitas terukur")
                      for f in args.gangguan_faktor]
+    rows_beban_dasar = eksperimen_beban_dasar(
+        verts, arcs, src, snk, demand_asli, args.beban_dasar_m
+    )
     rows_parkir = eksperimen_parkir(verts, arcs, src, snk, args.parkir_sweep)
     write_csv(os.path.join(args.out, "eksperimen_demand.csv"), rows_demand)
     write_csv(os.path.join(args.out, "eksperimen_gangguan.csv"), rows_gangguan)
+    write_csv(
+        os.path.join(args.out, "eksperimen_beban_dasar.csv"),
+        rows_beban_dasar,
+    )
     write_csv(os.path.join(args.out, "eksperimen_parkir.csv"), rows_parkir)
     n_pts = write_tomtom_points(os.path.join(args.out, "titik_tomtom.csv"), verts, edges)
     peta = make_map(os.path.join(args.out, "peta_konvoi.html"), runs, verts, arcs)
@@ -475,6 +560,8 @@ def main():
               f"{s['dinic_waktu_ms']:>9}  {cut}  [networkx: {s['verifikasi_networkx']}; internal: {s['verifikasi_internal']}]")
     print(f"\nEksperimen demand: {len(rows_demand)} skenario di eksperimen_demand.csv; "
           f"gangguan: {len(rows_gangguan)} skenario di eksperimen_gangguan.csv; "
+          f"beban dasar: {len(rows_beban_dasar)} skenario diverifikasi internal + NetworkX "
+          "di eksperimen_beban_dasar.csv; "
           f"sapuan parkir: {len(rows_parkir)} skenario di eksperimen_parkir.csv")
     print(f"Hasil di '{args.out}/' (peta: {'peta_konvoi.html' if peta else 'folium tidak terpasang'}; "
           f"{n_pts} titik tengah ruas untuk TomTom di titik_tomtom.csv)")
