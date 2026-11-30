@@ -38,12 +38,15 @@ def solve_scenario(
     scenario: str,
     algorithm: str = "Dinic",
     repeats: int = 25,
+    road_capacity_multiplier: float = 1.0,
 ) -> ScenarioResult:
     graph.validate()
     if algorithm not in ALGORITHMS:
         raise ValueError(f"Algoritma tidak dikenal: {algorithm!r}.")
 
-    arcs = build_flow_arcs(graph, parameters, scenario)
+    arcs = build_flow_arcs(
+        graph, parameters, scenario, road_capacity_multiplier
+    )
     key = ALGORITHMS[algorithm]
     samples = []
     solver = None
