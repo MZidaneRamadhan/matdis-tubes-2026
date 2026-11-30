@@ -2,13 +2,13 @@ import csv
 from dataclasses import asdict
 import io
 import json
+import math
 
 import streamlit as st
 from streamlit_folium import st_folium
 
 from algorithms import AlgorithmRegistry
-from cases.scenario_loader import load_scenario
-from config.settings import DEFAULT_SCENARIO
+from cases.scenario_loader import load_persib_scenario
 from core.flow_model import build_flow_arcs, edge_capacity
 from core.graph_model import (
     EDGE_TYPES,
@@ -23,7 +23,7 @@ from core.simulation_runner import (
     compare_algorithms,
     solve_both_scenarios,
 )
-from core.visualizer import build_map
+from core.visualizer import ALGORITHM_PALETTES, build_map
 
 
 def _clear_results() -> None:
@@ -31,9 +31,48 @@ def _clear_results() -> None:
     st.session_state.comparison = None
 
 
+def _on_algorithm_change() -> None:
+    st.session_state.algorithm_changed = True
+
+
+def _render_algorithm_status(results, comparison, scenario: str) -> None:
+    current = results[scenario]
+    other_name = "Ford-Fulkerson" if current.algorithm == "Dinic" else "Dinic"
+    other = comparison[other_name][scenario]
+    if st.session_state.pop("algorithm_changed", False):
+        st.toast(f"Tampilan beralih ke {current.algorithm}.", icon="✅")
+    with st.container(border=True):
+        st.markdown(f"### Algoritma aktif: {current.algorithm}")
+        st.caption(f"Hasil dan peta di bawah menggunakan {current.algorithm} · skenario {scenario}.")
+        columns = st.columns(3)
+        for column, label, stat, help_text in (
+            (columns[0], "BFS / fase", "phases", "Ford-Fulkerson mencari satu augmenting path per BFS. Dinic membentuk level graph per fase BFS, lalu dapat mengirim aliran melalui beberapa path."),
+            (columns[1], "Penambahan aliran", "augmentations", "Jumlah augmentasi aliran yang dilakukan algoritma."),
+            (columns[2], "Pemeriksaan edge", "edge_scans", "Jumlah pemeriksaan edge selama proses algoritma."),
+        ):
+            value = current.stats.get(stat, 0)
+            difference = value - other.stats.get(stat, 0)
+            column.metric(label, str(value), f"{difference:+} dibanding {other_name}",
+                          delta_color="off", help=help_text)
+        same_flow = math.isclose(current.flow_result.max_flow, other.flow_result.max_flow)
+        same_arcs = len(current.flow_result.arc_flows) == len(other.flow_result.arc_flows) and all(
+            math.isclose(a, b, abs_tol=1e-9)
+            for a, b in zip(current.flow_result.arc_flows, other.flow_result.arc_flows)
+        )
+        if same_flow and same_arcs:
+            st.info("Pilihan algoritma sudah diterapkan. Max-flow dan aliran setiap ruas sama "
+                    "pada kedua algoritma. Palet peta berubah untuk menandai algoritma aktif; "
+                    "perubahan warna tidak berarti nilai alirannya berubah. "
+                    "Perbedaan prosesnya terlihat pada statistik di atas.")
+        elif same_flow:
+            st.info("Max-flow kedua algoritma sama. Pembagian aliran per ruas berbeda; "
+                    "peta mengikuti algoritma aktif.")
+
+
 def _initialize_state() -> None:
-    if "graph" not in st.session_state:
-        scenario = load_scenario(DEFAULT_SCENARIO)
+    if "graph" not in st.session_state or st.session_state.get("data_version") != "persib_csv":
+        scenario = load_persib_scenario()
+        st.session_state.data_version = "persib_csv"
         st.session_state.graph = scenario.graph
         st.session_state.parameters = scenario.parameters
         st.session_state.results = None
@@ -101,7 +140,7 @@ def _export_csv(
         writer.writerow(
             ["From", "To", "Jenis", "Arah", "Lajur_per_arah", "Lebar_m", "FCLJ",
              "Kapasitas_manual", "Beban_dasar", "Terdampak", "Ikut_aliran",
-             "Kap_normal", "Kap_konvoi"]
+             "Kap_normal", "Kap_konvoi", "Kapasitas_konvoi_efektif"]
         )
         for edge in graph.edges:
             writer.writerow(
@@ -119,6 +158,7 @@ def _export_csv(
                     edge.flow,
                     edge_capacity(edge, parameters, "normal"),
                     edge_capacity(edge, parameters, "konvoi"),
+                    edge.convoy_capacity,
                 ]
             )
     elif export_type == "arcs":
@@ -144,29 +184,37 @@ def _render_results(
     selected: str,
     comparison: dict[str, dict[str, ScenarioResult]] | None = None,
 ) -> None:
-    st.subheader("Hasil max-flow")
+    st.subheader("Seberapa banyak yang bisa mengalir?")
     columns = st.columns(2)
     for column, scenario in zip(columns, ("normal", "konvoi")):
         result = results[scenario]
         with column:
             st.metric(
                 f"Max-flow — {scenario.capitalize()}",
-                f"{result.flow_result.max_flow:,.0f} kendaraan/jam",
-                help=f"Demand yang belum tertampung: {result.unserved:,.0f} kendaraan/jam",
+                f"{result.flow_result.max_flow:,.0f} smp/jam",
+                help=f"Demand yang belum tertampung: {result.unserved:,.0f} smp/jam",
             )
             st.caption(
                 f"Belum tertampung: {result.unserved:,.0f} · "
                 f"Kapasitas parkir: {result.parking_capacity:,.0f}"
             )
 
+    result = results[selected]
+    cuts = [result.arcs[i] for i in result.flow_result.min_cut]
+    if cuts:
+        kind = "parkir" if all(arc.kind == "park" for arc in cuts) else " / ".join(sorted({arc.kind for arc in cuts}))
+        st.info(f"Batas aliran pada skenario {selected}: {kind}. "
+                f"Kapasitas min-cut {sum(arc.capacity for arc in cuts):,.0f} smp/jam.")
+        with st.expander("Lihat ruas pembatas (min-cut)"):
+            st.dataframe([{"Dari": a.start, "Ke": a.end, "Jenis": a.kind, "Kapasitas (smp/jam)": a.capacity} for a in cuts], hide_index=True, width="stretch")
     if not comparison:
         return
 
     st.markdown(f"**Perbandingan algoritma max-flow (skenario: {selected})**")
     comp_rows = []
     for label, algo_key in (
-        ("Ford-Fulkerson (Basic)", "Ford-Fulkerson"),
-        ("Dinic's Algorithm (Advance)", "Dinic"),
+        ("Ford-Fulkerson", "Ford-Fulkerson"),
+        ("Dinic", "Dinic"),
     ):
         res_norm = comparison[algo_key]["normal"]
         res_konv = comparison[algo_key]["konvoi"]
@@ -174,10 +222,11 @@ def _render_results(
         stats = res_sel.stats
         comp_rows.append(
             {
+                "Ditampilkan": "Aktif" if algo_key == result.algorithm else "",
                 "Algoritma": label,
-                "Max-Flow Normal (kend/jam)": f"{res_norm.flow_result.max_flow:,.0f}",
-                "Max-Flow Konvoi (kend/jam)": f"{res_konv.flow_result.max_flow:,.0f}",
-                "Belum Tertampung (kend/jam)": f"{res_sel.unserved:,.0f}",
+                "Max-Flow Normal (smp/jam)": f"{res_norm.flow_result.max_flow:,.0f}",
+                "Max-Flow Konvoi (smp/jam)": f"{res_konv.flow_result.max_flow:,.0f}",
+                "Belum Tertampung (smp/jam)": f"{res_sel.unserved:,.0f}",
                 "Fase BFS": stats.get("phases", "-"),
                 "Augmenting Path": stats.get(
                     "augmentations", res_sel.flow_result.augmentations
@@ -202,7 +251,7 @@ def _render_results(
         edge_rows.append(
             {
                 "Ruas Jalan": f"{edge.u} → {edge.v}",
-                "Kapasitas (kend/jam)": f"{cap:,.0f}",
+                "Kapasitas (smp/jam)": f"{cap:,.0f}",
                 "Aliran Ford-Fulkerson": f"{ff_flow:,.0f}",
                 "Aliran Dinic's": f"{dn_flow:,.0f}",
                 "Utilisasi (%)": f"{(dn_flow / cap * 100) if cap > 0 else 0:.1f}%",
@@ -252,7 +301,7 @@ def _render_node_editor(graph: GraphModel) -> None:
             key=f"node_congested_{selected}",
         )
         parking_capacity = st.number_input(
-            "Kapasitas parkir (kendaraan/jam)",
+            "Kapasitas parkir (smp/jam)",
             min_value=0.0,
             value=float(node.pcap if node.pcap is not None else 300),
             key=f"node_pcap_{selected}",
@@ -312,7 +361,7 @@ def _render_add_node(graph: GraphModel) -> None:
         )
         congested = st.checkbox("Titik macet", key=f"new_congested_{version}")
         pcap = st.number_input(
-            "Kapasitas parkir (kendaraan/jam)",
+            "Kapasitas parkir (smp/jam)",
             min_value=0.0,
             value=300.0,
             disabled=kind != "Kantong parkir",
@@ -398,8 +447,18 @@ def _render_edge_editors(graph: GraphModel) -> None:
                 key=f"edge_manual_{selected}",
                 disabled=not manual_capacity_enabled,
             )
+            convoy_enabled = st.checkbox(
+                "Gunakan kapasitas konvoi tersendiri", value=edge.convoy_capacity is not None,
+                key=f"edge_convoy_enabled_{selected}",
+                help="Kapasitas efektif dari dataset; tidak dikurangi lagi oleh parameter model.",
+            )
+            convoy_capacity = st.number_input(
+                "Kapasitas konvoi (smp/jam)", min_value=0.0,
+                value=float(edge.convoy_capacity or 0), key=f"edge_convoy_{selected}",
+                disabled=not (convoy_enabled and manual_capacity_enabled),
+            )
             base_flow = st.number_input(
-                "Beban dasar (kendaraan/jam)",
+                "Beban dasar (smp/jam)",
                 min_value=0.0,
                 value=edge.bg,
                 key=f"edge_bg_{selected}",
@@ -429,6 +488,7 @@ def _render_edge_editors(graph: GraphModel) -> None:
                         "w": width or None,
                         "fc": lane_factor,
                         "man": manual_capacity if manual_capacity_enabled else None,
+                        "convoy_capacity": convoy_capacity if convoy_enabled and manual_capacity_enabled else None,
                         "bg": base_flow,
                         "hit": affected,
                         "flow": included,
@@ -490,14 +550,15 @@ def _render_add_edge(graph: GraphModel) -> None:
 
 
 def _render_parameter_editor(parameters: FlowParameters) -> None:
-    st.subheader("Parameter model")
+    st.subheader("Coba skenariomu")
+    st.caption("Ruas dari data terbaru memakai kapasitas efektif normal dan konvoi. C0, FC, reduksi dan beban dasar berlaku untuk ruas tanpa pasangan kapasitas efektif. Parkir diasumsikan untuk horizon satu jam.")
     with st.form("model_parameters"):
         col1, col2 = st.columns(2)
         c0 = col1.number_input("C0 per lajur (smp/jam)", min_value=0.01, value=parameters.c0)
         fc = col2.number_input("FC lain", min_value=0.01, value=parameters.fc, step=0.01)
         col1, col2 = st.columns(2)
         smp = col1.number_input("smp per kendaraan", min_value=0.01, value=parameters.smp, step=0.01)
-        demand = col2.number_input("Demand Q (kend/jam)", min_value=0.0, value=parameters.Q)
+        demand = col2.number_input("Demand Q (smp/jam)", min_value=0.0, value=parameters.Q)
         col1, col2 = st.columns(2)
         reduction = col1.number_input(
             "Reduksi kapasitas konvoi", min_value=0.0, max_value=1.0,
@@ -534,18 +595,51 @@ def _render_parameter_editor(parameters: FlowParameters) -> None:
 
 def main() -> None:
     st.set_page_config(
-        page_title="Editor Graf Aliran Asia Afrika",
+        page_title="Konvoi Persib | Editor Aliran",
         page_icon="🗺️",
         layout="wide",
     )
+    st.markdown("""<style>
+    :root {color-scheme: light;}
+    .stApp {background: radial-gradient(ellipse at 8% 5%, #e4edf2 0%, transparent 40%),
+        radial-gradient(ellipse at 90% 30%, #e7dff3 0%, transparent 38%), #eeece7; color: #292c30;}
+    .block-container {padding: 2.5rem 3rem; max-width: 1420px;}
+    h1, h2, h3 {color: #262c32; letter-spacing: -.035em; font-weight: 600;}
+    h1 {font-size: 3rem !important; line-height: 1.12;}
+    [data-testid="stHeader"] {background: transparent;}
+    [data-testid="stMetric"], [data-testid="stForm"], [data-testid="stExpander"] {
+        background: rgba(255, 253, 246, .64); border: 1px solid rgba(255,255,255,.86);
+        border-radius: 22px; box-shadow: 0 12px 30px rgba(80,73,61,.07); backdrop-filter: blur(18px);}
+    [data-testid="stMetric"] {padding: 1.3rem 1.5rem;}
+    [data-testid="stMetricValue"] {font-size: clamp(1.2rem, 2.2vw, 2rem); color: #334c68;}
+    [data-testid="stForm"] {padding: 1.4rem;}
+    [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {
+        color: #374151 !important; opacity: 1; font-weight: 500;}
+    .stButton button, .stDownloadButton button, [data-testid="stFormSubmitButton"] button {
+        border-radius: 999px; border-color: #d4d8db; padding: .55rem 1.1rem;
+        background: #fffdf8; color: #30363e; box-shadow: 0 4px 12px #5555550a;}
+    button[kind="primary"], button[kind="primaryFormSubmit"] {
+        background: #263b50; border-color: #263b50; color: white;}
+    .stTextInput input, .stNumberInput input {color: #292c30;}
+    [data-baseweb="input"], [data-baseweb="select"] > div {background: #fffdf8; border-color: #deddd7; border-radius: 12px;}
+    [data-testid="stAlert"] {background: #f7f6f0; color: #374452; border-radius: 18px;}
+    .hero {background: linear-gradient(115deg, #fffdf4dd 32%, #dbedf0bb 72%, #ddd2efaa);
+        border: 1px solid #ffffffde; border-radius: 30px; padding: 2.2rem 2.5rem;
+        box-shadow: 0 18px 45px #6c605918; margin-bottom: 1.5rem;}
+    .hero .eyebrow {letter-spacing: .16em; font-size: .72rem; color: #51677a; font-weight: 600;}
+    .hero h1 {margin: .6rem 0;}
+    .hero p {color: #5b6470; max-width: 650px; margin: .3rem 0;}
+    iframe {border-radius: 22px;}
+    @media(max-width: 700px) {.block-container {padding: 1.2rem;} .hero {padding: 1.5rem;} h1 {font-size: 2rem !important;}}
+    </style>""", unsafe_allow_html=True)
     _initialize_state()
-    st.title("Editor graf aliran koridor Asia Afrika")
-    st.caption(
-        "Aplikasi Python untuk mengedit jaringan jalan dan membandingkan "
-        "algoritma max-flow (Ford-Fulkerson vs Dinic's)."
-    )
+    st.markdown("""<div class="hero"><div class="eyebrow">MATEMATIKA DISKRIT / EKSPLORASI JARINGAN</div>
+        <h1>Satu kota.<br>Banyak kemungkinan aliran.</h1>
+        <p>Simulasi konvoi Persib di koridor Asia Afrika. Jelajahi jaringan, atur kapasitas,
+        dan lihat bagaimana kendaraan mengalir menuju kantong parkir.</p></div>""", unsafe_allow_html=True)
+    st.caption("Sumber: persib_konvoi/data · Baseline Juli 2026 adalah proxy Minggu biasa, bukan pengukuran saat konvoi. Proxy tidak mengubah kapasitas model.")
     if st.button("Reset ke data awal"):
-        scenario = load_scenario(DEFAULT_SCENARIO)
+        scenario = load_persib_scenario()
         st.session_state.graph = scenario.graph
         st.session_state.parameters = scenario.parameters
         st.session_state.results = None
@@ -556,18 +650,23 @@ def main() -> None:
 
     graph: GraphModel = st.session_state.graph
     parameters: FlowParameters = st.session_state.parameters
+    st.caption(f"{len(graph.nodes)} titik peta + 3 vertex virtual · "
+               f"{len(build_flow_arcs(graph, parameters, parameters.scen))} arc aliran")
     algorithm = st.selectbox(
         "Algoritma max-flow (untuk visualisasi peta)",
         ["dinic", "ford_fulkerson"],
         format_func={
-            "dinic": "Dinic's Algorithm (Advance)",
-            "ford_fulkerson": "Ford-Fulkerson (Basic)",
+            "dinic": "Dinic",
+            "ford_fulkerson": "Ford-Fulkerson",
         }.get,
         key="algorithm",
-        on_change=_clear_results,
-        help="Pilih algoritma yang ditampilkan pada peta; tombol hitung akan membandingkan keduanya.",
+        on_change=_on_algorithm_change,
+        help="Pergantian langsung diterapkan pada hasil dan peta. Nilai max-flow dapat tetap sama; statistik proses menunjukkan perbedaannya.",
     )
-    if st.button("Hitung & bandingkan max-flow", type="primary"):
+    recalculate = st.button("Hitung ulang & ukur waktu", type="primary",
+                            help="Menjalankan ulang kedua algoritma dan memperbarui hasil serta waktu eksekusinya.")
+    st.caption("Hasil awal dihitung otomatis. Pilihan algoritma mengganti tampilan; tombol ini menjalankan ulang perbandingan dan pengukuran waktu.")
+    if recalculate or st.session_state.comparison is None:
         try:
             graph.validate()
             comparison = compare_algorithms(
@@ -576,31 +675,32 @@ def main() -> None:
                 ("Ford-Fulkerson", "Dinic"),
             )
             st.session_state.comparison = comparison
-            st.session_state.results = comparison[
-                {
-                    "dinic": "Dinic",
-                    "ford_fulkerson": "Ford-Fulkerson",
-                }[algorithm]
-            ]
         except (ValueError, RuntimeError) as error:
             st.error(f"Perhitungan gagal: {error}")
             st.session_state.results = None
             st.session_state.comparison = None
 
+    if st.session_state.comparison:
+        active_name = {"dinic": "Dinic", "ford_fulkerson": "Ford-Fulkerson"}[algorithm]
+        st.session_state.results = st.session_state.comparison[active_name]
     results = st.session_state.results
     if results:
+        _render_algorithm_status(results, st.session_state.comparison, parameters.scen)
         _render_results(results, parameters.scen, st.session_state.get("comparison"))
 
     left, right = st.columns([1.55, 1])
     with left:
         st.subheader("Peta jaringan")
         result = results.get(parameters.scen) if results else None
+        if result:
+            st.caption(f"Menampilkan aliran {result.algorithm} · {parameters.scen}. "
+                       "Dinic: biru · Ford-Fulkerson: ungu · semakin gelap, semakin tinggi utilisasi.")
         map_data = st_folium(
             build_map(graph, parameters, result),
             height=540,
             use_container_width=True,
             returned_objects=["last_clicked"],
-            key="network_map",
+            key=f"network_map_{algorithm}",
         )
         clicked = map_data.get("last_clicked") if map_data else None
         if clicked:
@@ -623,14 +723,15 @@ def main() -> None:
                 unsafe_allow_html=True,
             )
         else:
+            light, medium, dark = ALGORITHM_PALETTES[result.algorithm]
             st.markdown(
-                """
+                f"""
                 <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:0.88rem;padding:8px 12px;border-radius:8px;background:rgba(148,163,184,0.12);">
-                    <b>Keterangan Warna Garis (Utilisasi Aliran):</b>
-                    <span><span style="display:inline-block;width:18px;height:4px;background:#16a34a;vertical-align:middle;margin-right:6px;"></span><b>Hijau</b>: Lancar (&lt; 50% kapasitas)</span>
-                    <span><span style="display:inline-block;width:18px;height:4px;background:#f59e0b;vertical-align:middle;margin-right:6px;"></span><b>Oranye</b>: Padat (50% – 98% kapasitas)</span>
-                    <span><span style="display:inline-block;width:18px;height:4px;background:#dc2626;vertical-align:middle;margin-right:6px;"></span><b>Merah</b>: Jenuh / Penuh (≥ 99% kapasitas)</span>
-                    <span><span style="display:inline-block;width:18px;height:4px;background:#94a3b8;vertical-align:middle;margin-right:6px;"></span><b>Abu-abu</b>: Tidak dilewati aliran (0 kend/jam)</span>
+                    <b>Utilisasi aliran · {result.algorithm}:</b>
+                    <span><span style="display:inline-block;width:18px;height:4px;background:{light};vertical-align:middle;margin-right:6px;"></span>Rendah (&gt; 0 – &lt; 50%)</span>
+                    <span><span style="display:inline-block;width:18px;height:4px;background:{medium};vertical-align:middle;margin-right:6px;"></span>Sedang (50 – &lt; 99%)</span>
+                    <span><span style="display:inline-block;width:18px;height:4px;background:{dark};vertical-align:middle;margin-right:6px;"></span>Jenuh (≥ 99%)</span>
+                    <span><span style="display:inline-block;width:18px;height:4px;background:#94a3b8;vertical-align:middle;margin-right:6px;"></span><b>Abu-abu</b>: Tidak dilewati aliran (0 smp/jam)</span>
                     <span><span style="display:inline-block;width:18px;height:0;border-top:3px dashed #64748b;vertical-align:middle;margin-right:6px;"></span><b>Putus-putus</b>: Jalur konvoi / non-aliran</span>
                 </div>
                 """,
@@ -641,55 +742,59 @@ def main() -> None:
         _render_parameter_editor(parameters)
 
     st.divider()
-    row1_left, row1_right = st.columns(2)
-    with row1_left:
-        _render_node_editor(graph)
-    with row1_right:
-        _render_add_node(graph)
-
-    row2_left, row2_right = st.columns(2)
-    with row2_left:
-        _render_edge_editors(graph)
-    with row2_right:
-        _render_add_edge(graph)
-
-    st.subheader("Impor dan ekspor")
-    export_columns = st.columns(4)
-    export_columns[0].download_button(
-        "JSON graf",
-        _export_json(graph, parameters),
-        file_name="graf_asia_afrika.json",
-        mime="application/json",
-    )
-    for column, export_type, label, filename in (
-        (export_columns[1], "nodes", "CSV node", "node_graf_asia_afrika.csv"),
-        (export_columns[2], "edges", "CSV edge", "edge_graf_asia_afrika.csv"),
-        (export_columns[3], "arcs", "CSV jaringan aliran", "jaringan_aliran.csv"),
-    ):
-        column.download_button(
-            label,
-            _export_csv(graph, parameters, export_type),
-            file_name=filename,
-            mime="text/csv",
+    st.subheader("Bentuk jaringanmu")
+    st.caption("Perubahan tersimpan selama sesi. Unduh JSON untuk melanjutkannya nanti.")
+    nodes_tab, edges_tab, files_tab = st.tabs(["Titik & parkir", "Ruas jalan", "Impor & ekspor"])
+    with nodes_tab:
+        row1_left, row1_right = st.columns(2)
+        with row1_left:
+            _render_node_editor(graph)
+        with row1_right:
+            _render_add_node(graph)
+    with edges_tab:
+        row2_left, row2_right = st.columns(2)
+        with row2_left:
+            _render_edge_editors(graph)
+        with row2_right:
+            _render_add_edge(graph)
+    with files_tab:
+        st.subheader("Impor dan ekspor")
+        export_columns = st.columns(4)
+        export_columns[0].download_button(
+            "JSON graf",
+            _export_json(graph, parameters),
+            file_name="graf_asia_afrika.json",
+            mime="application/json",
         )
+        for column, export_type, label, filename in (
+            (export_columns[1], "nodes", "CSV node", "node_graf_asia_afrika.csv"),
+            (export_columns[2], "edges", "CSV edge", "edge_graf_asia_afrika.csv"),
+            (export_columns[3], "arcs", "CSV jaringan aliran", "jaringan_aliran.csv"),
+        ):
+            column.download_button(
+                label,
+                _export_csv(graph, parameters, export_type),
+                file_name=filename,
+                mime="text/csv",
+            )
 
-    uploaded = st.file_uploader("Impor JSON graf", type=["json"])
-    if uploaded and st.button("Muat graf JSON", key="load_json"):
-        try:
-            data = json.loads(uploaded.getvalue())
-            if not isinstance(data, dict):
-                raise ValueError("Isi file JSON harus berupa objek.")
-            imported_graph = GraphModel.from_dict(data)
-            imported_parameters = FlowParameters.from_dict(data.get("p") or {})
-            st.session_state.graph = imported_graph
-            st.session_state.parameters = imported_parameters
-            st.session_state.results = None
-            st.session_state.map_click = None
-            st.session_state.map_location_version += 1
-            st.success("Graf JSON berhasil dimuat.")
-            st.rerun()
-        except (json.JSONDecodeError, ValueError, KeyError, TypeError) as error:
-            st.error(f"File JSON tidak valid: {error}")
+        uploaded = st.file_uploader("Impor JSON graf", type=["json"])
+        if uploaded and st.button("Muat graf JSON", key="load_json"):
+            try:
+                data = json.loads(uploaded.getvalue())
+                if not isinstance(data, dict):
+                    raise ValueError("Isi file JSON harus berupa objek.")
+                imported_graph = GraphModel.from_dict(data)
+                imported_parameters = FlowParameters.from_dict(data.get("p") or {})
+                st.session_state.graph = imported_graph
+                st.session_state.parameters = imported_parameters
+                _clear_results()
+                st.session_state.map_click = None
+                st.session_state.map_location_version += 1
+                st.success("Graf JSON berhasil dimuat.")
+                st.rerun()
+            except (json.JSONDecodeError, ValueError, KeyError, TypeError) as error:
+                st.error(f"File JSON tidak valid: {error}")
 
 
 if __name__ == "__main__":

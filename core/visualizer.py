@@ -12,6 +12,11 @@ BASE_EDGE_COLORS = {
     "asia_afrika": "#555555",
     "jaringan": "#2563eb",
 }
+ALGORITHM_PALETTES = {
+    "Dinic": ("#60a5fa", "#2563eb", "#1e3a8a"),
+    "Ford-Fulkerson": ("#c084fc", "#9333ea", "#581c87"),
+    "Push-Relabel": ("#5eead4", "#0d9488", "#134e4a"),
+}
 NODE_COLORS = {
     "Pintu masuk": "darkred",
     "Kantong parkir": "green",
@@ -32,11 +37,12 @@ def _edge_color(index: int, edge_type: str, result: ScenarioResult | None) -> st
     if capacity <= 0 or flow <= 0:
         return "#94a3b8"
     utilization = flow / capacity
+    palette = ALGORITHM_PALETTES[result.algorithm]
     if utilization >= 0.99:
-        return "#dc2626"
+        return palette[2]
     if utilization >= 0.5:
-        return "#f59e0b"
-    return "#16a34a"
+        return palette[1]
+    return palette[0]
 
 
 def build_map(
@@ -53,7 +59,10 @@ def build_map(
         ]
     map_view = folium.Map(location=center, zoom_start=14, control_scale=True)
 
-    for index, edge in enumerate(graph.edges):
+    # Gambar aliran positif terakhir agar tidak tertutup arc balik beraliran nol.
+    ordered_edges = sorted(enumerate(graph.edges), key=lambda item:
+                           result.edge_results.get(item[0], {}).get("flow", 0) if result else 0)
+    for index, edge in ordered_edges:
         start = graph.nodes[edge.u]
         end = graph.nodes[edge.v]
         safe_start = escape(edge.u)
@@ -68,10 +77,10 @@ def build_map(
             f"<b>{safe_start} → {safe_end}</b><br>"
             f"{edge.type}, {'satu arah' if edge.dir == 'one' else 'dua arah'}<br>"
             f"Kapasitas ({result.scenario if result else 'pilih skenario'}): "
-            f"{_format(capacity)} kendaraan/jam"
+            f"{_format(capacity)} smp/jam"
         )
         if result:
-            popup += f"<br>Aliran: {_format(flow)} kendaraan/jam"
+            popup += f"<br>Algoritma: {escape(result.algorithm)}<br>Aliran: {_format(flow)} smp/jam"
         if edge.flow:
             folium.PolyLine(
                 locations=[(start.lat, start.lon), (end.lat, end.lon)],
@@ -101,7 +110,7 @@ def build_map(
             f"<br>Koordinat: {node.lat:.6f}, {node.lon:.6f}"
         )
         if node.pcap is not None:
-            details += f"<br>Kapasitas parkir: {_format(node.pcap)} kendaraan/jam"
+            details += f"<br>Kapasitas parkir: {_format(node.pcap)} smp/jam"
         if node.macet:
             details += "<br>Titik macet dilaporkan"
         folium.Marker(

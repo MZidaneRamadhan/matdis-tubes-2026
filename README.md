@@ -2,9 +2,8 @@
 
 Aplikasi Python interaktif untuk mengedit jaringan jalan koridor Asia Afrika
 Bandung dan menganalisis **maximum flow** serta **minimum cut** kendaraan.
-Data awal peta berasal dari editor HTML yang menjadi sumber proyek; data
-tersebut sekarang tersimpan sebagai skenario YAML dan diproses oleh modul
-Python terpisah.
+Data awal editor mengikuti dataset terbaru tim di `persib_konvoi/data`.
+Skenario YAML sebelumnya tetap tersedia untuk benchmark dan pengujian.
 
 ## Menjalankan aplikasi
 
@@ -45,7 +44,9 @@ Kapasitas edge dihitung dengan rumus:
 kapasitas = jumlah lajur × C0 × FC edge × FC model / smp per kendaraan
 ```
 
-Kapasitas manual pada edge menggantikan hasil rumus. Untuk skenario konvoi,
+Pasangan kapasitas efektif normal dan konvoi dari CSV menggantikan rumus berikut
+pengurangan beban dasar. Untuk ruas tanpa pasangan tersebut, kapasitas manual
+pada edge menggantikan hasil rumus. Untuk skenario konvoi,
 kapasitas edge yang terdampak dikalikan `(1 - reduksi konvoi)`. Jika pilihan
 pengurangan beban dasar aktif, beban dasar dikurangi dari kapasitas. Nilai
 akhir dibatasi minimum nol.
@@ -100,4 +101,19 @@ python -m scripts.run_benchmark cases\scenarios\asia_afrika.yaml
 
 Benchmark membandingkan waktu ketiga algoritma pada kondisi normal dan
 konvoi. `CASESS.md` tetap disimpan sebagai referensi daftar kasus tugas besar;
-editor ini saat ini memuat skenario peta Asia Afrika saja.
+editor utama memuat jaringan terbaru konvoi Persib di koridor Asia Afrika.
+
+## Data terbaru konvoi Persib
+
+Editor utama sekarang membaca `persib_konvoi/data/vertices.csv`, `flow_arcs.csv`,
+dan `edges.csv` langsung. Kapasitas normal/konvoi mengikuti arc pada data terbaru;
+S0, S, dan T dibentuk secara virtual. Data awal berisi 26 vertex (23 titik peta
+serta 3 virtual) dan 60 arc. Hasil normal serta konvoi adalah 2.700 smp/jam,
+dengan kapasitas parkir sebagai min-cut. Horizon parkir diasumsikan satu jam.
+Baseline Juli 2026 merupakan proxy Minggu biasa, bukan pengamatan saat konvoi,
+dan tidak dipakai untuk mengubah kapasitas solver.
+
+Pasangan kapasitas efektif normal/konvoi dapat diedit pada tab ruas jalan.
+Jika keduanya tersedia, parameter rumus kapasitas tidak diterapkan lagi.
+Ruas baru tanpa pasangan tersebut tetap memakai rumus kapasitas editor.
+Impor/ekspor JSON menyertakan kapasitas konvoi agar perubahan dapat disimpan.
