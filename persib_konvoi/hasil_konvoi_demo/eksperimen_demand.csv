@@ -1,0 +1,6 @@
+﻿asumsi,tingkat_konvoi_lam,demand_smp_jam,pengali_kapasitas_parkir,pengali_kapasitas_jalan,max_flow_smp_jam,demand_tak_terlayani,kapasitas_min_cut,jenis_arc_min_cut,arc_min_cut
+Kapasitas jalan konvoi dan parkir sesuai data tetap,1.0,5000,1.0,1.0,2700,2300,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+Kapasitas jalan konvoi dan parkir sesuai data tetap,1.0,5500,1.0,1.0,2700,2800,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+Kapasitas jalan konvoi dan parkir sesuai data tetap,1.0,6000,1.0,1.0,2700,3300,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+Kapasitas jalan konvoi dan parkir sesuai data tetap,1.0,6500,1.0,1.0,2700,3800,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+Kapasitas jalan konvoi dan parkir sesuai data tetap,1.0,7000,1.0,1.0,2700,4300,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T

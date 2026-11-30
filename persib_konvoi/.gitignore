@@ -1,0 +1,11 @@
+# Generated TomTom requests, job registries, and downloaded payloads.
+# Keep these local; jobs.json may contain signed download URLs.
+ts_jobs*/
+ts_hasil/
+ts_job_1.json
+
+# Local Flow API sample data, not part of the July proxy baseline.
+tomtom_log.csv
+
+# Older default-run outputs; the checked demo output is in hasil_konvoi_demo/.
+hasil_konvoi/
