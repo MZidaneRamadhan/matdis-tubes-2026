@@ -17,6 +17,7 @@ Hasil ada di `hasil_konvoi/`:
 | `sensitivitas.csv` | max flow untuk tingkat konvoi x kapasitas parkir x mode demand |
 | `eksperimen_demand.csv` | demand 5000, 5500, 6000, 6500, 7000 smp/jam dengan kapasitas jalan dan parkir tetap |
 | `eksperimen_gangguan.csv` | pengali kapasitas jalan 1,0; 0,9; 0,8 sebagai asumsi skenario |
+| `eksperimen_parkir.csv` | max-flow normal/konvoi pada sapuan kapasitas parkir; demand tak terbatas |
 | `peta_konvoi.html` | peta berlapis per skenario (pakai kontrol layer di kanan atas) |
 | `titik_tomtom.csv` | titik tengah tiap ruas untuk `tomtom_flow.py` |
 
@@ -26,7 +27,9 @@ Hasil ada di `hasil_konvoi/`:
 - `sensitivitas.csv`: tingkat konvoi lam = 0 (normal) sampai 1 (konvoi), diinterpolasi linear antara kapasitas_normal dan kapasitas_konvoi.
 - `eksperimen_demand.csv`: kenaikan demand dengan kapasitas jalan konvoi dan kapasitas parkir tetap.
 - `eksperimen_gangguan.csv`: pengali kapasitas jalan sebagai asumsi, bukan kapasitas yang diukur dari TomTom.
-- Keduanya dapat diubah lewat `--demand-sweep` dan `--gangguan-faktor`.
+- `eksperimen_parkir.csv`: membandingkan kapasitas jalan normal/konvoi saat semua kapasitas parkir dikalikan 1-6; demand dibuat tak terbatas dan satu baris tambahan memakai parkir tak terbatas.
+- Eksperimen dapat diubah lewat `--demand-sweep`, `--gangguan-faktor`, dan `--parkir-sweep`.
+- Max-flow memakai kapasitas di `data/flow_arcs.csv`; baseline proxy TomTom hanya konteks dan tidak mengubah kapasitas atau hasil solver.
 
 ## Data TomTom per ruas (opsional)
 ```
@@ -69,7 +72,9 @@ Folder ini belum memiliki `ts_jobs/jobs.json` atau respons sukses yang membuktik
 ## Baseline Traffic Stats Juli 2026 (proxy Minggu, bukan konvoi Mei)
 
 Tabel terfokus: `baseline_proxy_minggu_juli_2026.csv`, 684 baris dari 38 arc dan 18 time set.
-Sumbernya Minggu biasa Juli 2026, bukan pengamatan konvoi 24 Mei 2026. Arc 11-15 dan 31-35 tidak memiliki hasil,
-demikian juga time set 06:00-07:00. Cakupan rata-rata 56,0%; 149 baris `MEMADAI` dan 535 `RENDAH`.
+Sumbernya Minggu biasa Juli 2026, bukan pengamatan konvoi 24 Mei 2026. Tabel kanonis ini tetap berisi 38 arc.
+Retry terisolasi tersedia di `retry_all_ringkasan_per_arc.csv` (45 arc); arc 12, 15, dan 35 tetap tidak
+terobservasi, demikian juga time set 06:00-07:00. Cakupan rata-rata tabel kanonis 56,0%; 149 baris `MEMADAI`
+dan 535 `RENDAH`. Cakupan retry berbeda-beda dan perlu diperiksa sebelum dipakai.
 Kecepatan harmonik dan waktu tempuh bukan volume kendaraan atau kapasitas jalan. Rincian, batasan, dan perintah
 reproduksi ada di `TRAFFIC_BASELINE_HANDOFF.md`.

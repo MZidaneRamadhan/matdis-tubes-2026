@@ -1,0 +1,8 @@
+﻿demand,pengali_kapasitas_parkir,max_flow_normal_smp_jam,max_flow_konvoi_smp_jam,selisih_normal_minus_konvoi_smp_jam,min_cut_normal,arc_min_cut_normal,min_cut_konvoi,arc_min_cut_konvoi
+tak terbatas,1.0,2700,2700,0,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+tak terbatas,2.0,5400,5400,0,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+tak terbatas,3.0,8100,8100,0,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+tak terbatas,4.0,10800,10723,77,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T,jalan+park,J5>J10 P1>T P3>T P4>T P5>T P6>T P7>T
+tak terbatas,5.0,13500,12723,777,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T,jalan+park,J5>J10 E3>P6 E4>P7 P4>T P5>T
+tak terbatas,6.0,16200,12803,3397,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T,jalan,J5>J10 VD>J1 J5>P4 E3>P6 E4>P7
+tak terbatas,tak terbatas,18243,12803,5440,jalan,J5>J10 VD>J1 J5>P4 E3>P6 E4>P7,jalan,J5>J10 VD>J1 J5>P4 E3>P6 E4>P7

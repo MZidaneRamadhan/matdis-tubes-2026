@@ -1,0 +1,41 @@
+﻿demand,pengali_kapasitas_parkir,tingkat_konvoi_lam,max_flow_smp_jam,jenis_arc_min_cut,arc_min_cut
+asli,1.0,0.0,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+asli,1.0,0.25,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+asli,1.0,0.5,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+asli,1.0,0.75,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+asli,1.0,1.0,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+asli,1.5,0.0,4050,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+asli,1.5,0.25,4050,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+asli,1.5,0.5,4050,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+asli,1.5,0.75,4050,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+asli,1.5,1.0,4050,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+asli,2.0,0.0,5000,demand,S0>S
+asli,2.0,0.25,5000,demand,S0>S
+asli,2.0,0.5,5000,demand,S0>S
+asli,2.0,0.75,5000,demand,S0>S
+asli,2.0,1.0,5000,demand,S0>S
+asli,tak terbatas,0.0,5000,demand,S0>S
+asli,tak terbatas,0.25,5000,demand,S0>S
+asli,tak terbatas,0.5,5000,demand,S0>S
+asli,tak terbatas,0.75,5000,demand,S0>S
+asli,tak terbatas,1.0,5000,demand,S0>S
+bebas,1.0,0.0,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,1.0,0.25,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,1.0,0.5,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,1.0,0.75,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,1.0,1.0,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,1.5,0.0,4050,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,1.5,0.25,4050,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,1.5,0.5,4050,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,1.5,0.75,4050,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,1.5,1.0,4050,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,2.0,0.0,5400,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,2.0,0.25,5400,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,2.0,0.5,5400,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,2.0,0.75,5400,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,2.0,1.0,5400,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+bebas,tak terbatas,0.0,18243,jalan,J5>J10 VD>J1 J5>P4 E3>P6 E4>P7
+bebas,tak terbatas,0.25,16883,jalan,J5>J10 VD>J1 J5>P4 E3>P6 E4>P7
+bebas,tak terbatas,0.5,15523,jalan,J5>J10 VD>J1 J5>P4 E3>P6 E4>P7
+bebas,tak terbatas,0.75,14163,jalan,J5>J10 VD>J1 J5>P4 E3>P6 E4>P7
+bebas,tak terbatas,1.0,12803,jalan,J5>J10 VD>J1 J5>P4 E3>P6 E4>P7

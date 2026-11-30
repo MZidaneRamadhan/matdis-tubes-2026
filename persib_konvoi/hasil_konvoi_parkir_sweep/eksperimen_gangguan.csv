@@ -1,0 +1,4 @@
+﻿asumsi,tingkat_konvoi_lam,demand_smp_jam,pengali_kapasitas_parkir,pengali_kapasitas_jalan,max_flow_smp_jam,demand_tak_terlayani,kapasitas_min_cut,jenis_arc_min_cut,arc_min_cut
+"Pengali kapasitas jalan adalah asumsi skenario, bukan kapasitas terukur",1.0,5000,1.0,1.0,2700,2300,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+"Pengali kapasitas jalan adalah asumsi skenario, bukan kapasitas terukur",1.0,5000,1.0,0.9,2700,2300,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T
+"Pengali kapasitas jalan adalah asumsi skenario, bukan kapasitas terukur",1.0,5000,1.0,0.8,2700,2300,2700,park,P1>T P2>T P3>T P4>T P5>T P6>T P7>T

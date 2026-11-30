@@ -16,6 +16,7 @@ Output (folder hasil_konvoi/):
   sensitivitas.csv        max flow untuk kombinasi tingkat konvoi x kapasitas parkir x mode demand
   eksperimen_demand.csv   demand 5000, 5500, ... dengan kapasitas jalan tetap
   eksperimen_gangguan.csv pengali kapasitas jalan 1,0, 0,9, 0,8 sebagai asumsi
+  eksperimen_parkir.csv   max flow normal/konvoi saat kapasitas parkir dinaikkan
   peta_konvoi.html        peta berlapis per skenario (butuh folium)
   titik_tomtom.csv        titik tengah tiap ruas untuk tomtom_flow.py
 
@@ -125,6 +126,20 @@ def build(verts, arcs, lam, park_mul, demand_mode, demand_value=None, jalan_mul=
         caps.append(c)
         eidx.append(net.add_edge(index[a["dari"]], index[a["ke"]], c))
     return net, index, ids, caps, eidx
+
+
+def solve_flow_cut(verts, arcs, src, snk, lam, park_mul, demand_mode, demand_value=None, jalan_mul=1.0):
+    net, index, _, caps, _ = build(verts, arcs, lam, park_mul, demand_mode, demand_value, jalan_mul)
+    flow, _, _, residual = dinic(net, index[src], index[snk], BIG)
+    side = reachable_from(net, residual, index[src])
+    cut = [i for i, arc in enumerate(arcs)
+           if index[arc["dari"]] in side and index[arc["ke"]] not in side and caps[i] < BIG]
+    return (
+        int(flow),
+        int(sum(caps[i] for i in cut)),
+        "+".join(sorted({arcs[i]["jenis_arc"] for i in cut})),
+        " ".join(f"{arcs[i]['dari']}>{arcs[i]['ke']}" for i in cut),
+    )
 
 
 def find_terminals(verts):
@@ -249,32 +264,26 @@ def run_scenario(name, desk, lam, park_mul, demand_mode, verts, arcs, edges, src
 
 
 def sensitivity(verts, arcs, src, snk):
-    index = {v: i for i, v in enumerate(verts)}
     rows = []
     for demand_mode in ("asli", "bebas"):
         for park_mul in (1.0, 1.5, 2.0, None):
             for lam in (0.0, 0.25, 0.5, 0.75, 1.0):
-                net, _, _, caps, _ = build(verts, arcs, lam, park_mul, demand_mode)
-                flow, _, _, res = dinic(net, index[src], index[snk], BIG)
-                side = reachable_from(net, res, index[src])
-                cut = [a for a, c in zip(arcs, caps)
-                       if index[a["dari"]] in side and index[a["ke"]] not in side and c < BIG]
+                flow, _, cut_type, cut_arcs = solve_flow_cut(
+                    verts, arcs, src, snk, lam, park_mul, demand_mode
+                )
                 rows.append({
                     "demand": demand_mode, "pengali_kapasitas_parkir": "tak terbatas" if park_mul is None else park_mul,
                     "tingkat_konvoi_lam": lam, "max_flow_smp_jam": int(flow),
-                    "jenis_arc_min_cut": "+".join(sorted({a["jenis_arc"] for a in cut})),
-                    "arc_min_cut": " ".join(f"{a['dari']}>{a['ke']}" for a in cut),
+                    "jenis_arc_min_cut": cut_type,
+                    "arc_min_cut": cut_arcs,
                 })
     return rows
 
 
 def eksperimen(verts, arcs, src, snk, lam, demand_value, jalan_mul, asumsi):
-    index = {v: i for i, v in enumerate(verts)}
-    net, _, _, caps, _ = build(verts, arcs, lam, 1.0, "asli", demand_value, jalan_mul)
-    flow, _, _, res = dinic(net, index[src], index[snk], BIG)
-    side = reachable_from(net, res, index[src])
-    cut_idx = [i for i, a in enumerate(arcs)
-               if index[a["dari"]] in side and index[a["ke"]] not in side and caps[i] < BIG]
+    flow, cut_cap, cut_type, cut_arcs = solve_flow_cut(
+        verts, arcs, src, snk, lam, 1.0, "asli", demand_value, jalan_mul
+    )
     return {
         "asumsi": asumsi,
         "tingkat_konvoi_lam": lam,
@@ -283,10 +292,33 @@ def eksperimen(verts, arcs, src, snk, lam, demand_value, jalan_mul, asumsi):
         "pengali_kapasitas_jalan": jalan_mul,
         "max_flow_smp_jam": int(flow),
         "demand_tak_terlayani": int(round(demand_value)) - int(flow),
-        "kapasitas_min_cut": int(sum(caps[i] for i in cut_idx)),
-        "jenis_arc_min_cut": "+".join(sorted({arcs[i]["jenis_arc"] for i in cut_idx})),
-        "arc_min_cut": " ".join(f"{arcs[i]['dari']}>{arcs[i]['ke']}" for i in cut_idx),
+        "kapasitas_min_cut": cut_cap,
+        "jenis_arc_min_cut": cut_type,
+        "arc_min_cut": cut_arcs,
     }
+
+
+def eksperimen_parkir(verts, arcs, src, snk, factors):
+    rows = []
+    for park_mul in [*factors, None]:
+        normal, _, normal_cut, normal_arcs = solve_flow_cut(
+            verts, arcs, src, snk, 0.0, park_mul, "bebas"
+        )
+        konvoi, _, konvoi_cut, konvoi_arcs = solve_flow_cut(
+            verts, arcs, src, snk, 1.0, park_mul, "bebas"
+        )
+        rows.append({
+            "demand": "tak terbatas",
+            "pengali_kapasitas_parkir": "tak terbatas" if park_mul is None else park_mul,
+            "max_flow_normal_smp_jam": normal,
+            "max_flow_konvoi_smp_jam": konvoi,
+            "selisih_normal_minus_konvoi_smp_jam": normal - konvoi,
+            "min_cut_normal": normal_cut,
+            "arc_min_cut_normal": normal_arcs,
+            "min_cut_konvoi": konvoi_cut,
+            "arc_min_cut_konvoi": konvoi_arcs,
+        })
+    return rows
 
 
 # ------------------------------------------------------------ TomTom (opsional) + titik
@@ -399,7 +431,11 @@ def main():
                    metavar="SMP_JAM", help="deret demand dengan kapasitas jalan dan parkir tetap")
     p.add_argument("--gangguan-faktor", nargs="+", type=float, default=(1.0, 0.9, 0.8),
                    metavar="FAKTOR", help="pengali kapasitas jalan sebagai asumsi skenario")
+    p.add_argument("--parkir-sweep", nargs="+", type=float, default=(1, 2, 3, 4, 5, 6),
+                   metavar="FAKTOR", help="pengali kapasitas parkir; demand tak terbatas, ditambah skenario parkir tak terbatas")
     args = p.parse_args()
+    if any(not math.isfinite(factor) or factor < 0 for factor in args.parkir_sweep):
+        p.error("--parkir-sweep harus berisi angka finite dan nonnegatif")
 
     verts, arcs, edges = load(args.data)
     src, snk = find_terminals(verts)
@@ -423,8 +459,10 @@ def main():
     rows_gangguan = [eksperimen(verts, arcs, src, snk, 1.0, demand_asli, f,
                                 "Pengali kapasitas jalan adalah asumsi skenario, bukan kapasitas terukur")
                      for f in args.gangguan_faktor]
+    rows_parkir = eksperimen_parkir(verts, arcs, src, snk, args.parkir_sweep)
     write_csv(os.path.join(args.out, "eksperimen_demand.csv"), rows_demand)
     write_csv(os.path.join(args.out, "eksperimen_gangguan.csv"), rows_gangguan)
+    write_csv(os.path.join(args.out, "eksperimen_parkir.csv"), rows_parkir)
     n_pts = write_tomtom_points(os.path.join(args.out, "titik_tomtom.csv"), verts, edges)
     peta = make_map(os.path.join(args.out, "peta_konvoi.html"), runs, verts, arcs)
 
@@ -436,7 +474,8 @@ def main():
               f"{s['ff_jumlah_augmenting_path']:>9}{s['ff_waktu_ms']:>8}{s['dinic_jumlah_fase_bfs']:>11}"
               f"{s['dinic_waktu_ms']:>9}  {cut}  [networkx: {s['verifikasi_networkx']}; internal: {s['verifikasi_internal']}]")
     print(f"\nEksperimen demand: {len(rows_demand)} skenario di eksperimen_demand.csv; "
-          f"gangguan: {len(rows_gangguan)} skenario di eksperimen_gangguan.csv")
+          f"gangguan: {len(rows_gangguan)} skenario di eksperimen_gangguan.csv; "
+          f"sapuan parkir: {len(rows_parkir)} skenario di eksperimen_parkir.csv")
     print(f"Hasil di '{args.out}/' (peta: {'peta_konvoi.html' if peta else 'folium tidak terpasang'}; "
           f"{n_pts} titik tengah ruas untuk TomTom di titik_tomtom.csv)")
 

@@ -1,0 +1,5 @@
+﻿skenario,deskripsi,max_flow_smp_jam,demand_smp_jam,demand_tak_terlayani,ff_jumlah_augmenting_path,ff_waktu_ms,dinic_jumlah_fase_bfs,dinic_jumlah_blocking_path,dinic_waktu_ms,jenis_arc_min_cut,kapasitas_min_cut,arc_min_cut,verifikasi_networkx,verifikasi_internal
+normal,Kapasitas normal; demand dan kapasitas parkir sesuai data,2700,5000,2300,7,0.0394,3,7,0.0937,park,2700,P1>T P2>T P3>T P4>T P5>T P6>T P7>T,cocok,lolos
+konvoi,Kapasitas saat konvoi; demand dan kapasitas parkir sesuai data,2700,5000,2300,7,0.038,3,7,0.0961,park,2700,P1>T P2>T P3>T P4>T P5>T P6>T P7>T,cocok,lolos
+normal_jalan_saja,"Kapasitas jaringan jalan murni, normal (parkir dan demand tak terbatas)",18243,tak terbatas,,8,0.0383,5,7,0.1328,jalan,18243,J5>J10 VD>J1 J5>P4 E3>P6 E4>P7,cocok,lolos
+konvoi_jalan_saja,"Kapasitas jaringan jalan murni, saat konvoi (parkir dan demand tak terbatas)",12803,tak terbatas,,8,0.0454,4,6,0.1023,jalan,12803,J5>J10 VD>J1 J5>P4 E3>P6 E4>P7,cocok,lolos
