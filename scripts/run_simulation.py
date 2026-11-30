@@ -4,6 +4,7 @@ import io
 import json
 import math
 
+import pandas as pd
 import streamlit as st
 from streamlit_folium import st_folium
 
@@ -22,6 +23,7 @@ from core.graph_model import (
 from core.simulation_runner import (
     ScenarioResult,
     compare_algorithms,
+    solve_scenario,
     solve_both_scenarios,
 )
 from core.visualizer import ALGORITHM_PALETTES, build_map
@@ -46,8 +48,22 @@ def _render_algorithm_status(results, comparison, scenario: str) -> None:
         st.markdown(f"### Algoritma aktif: {current.algorithm}")
         st.caption(f"Hasil dan peta di bawah menggunakan {current.algorithm} · skenario {scenario}.")
         columns = st.columns(3)
+        phase_help = (
+            "Ford-Fulkerson menjalankan satu BFS untuk tiap jalur augmentasi, "
+            "lalu satu BFS terakhir yang gagal untuk memastikan tidak ada jalur lagi."
+            if current.algorithm == "Ford-Fulkerson"
+            else "Dinic membentuk level graph per fase BFS, lalu mengirim aliran "
+            "melalui beberapa path sebelum membangun level graph berikutnya."
+        )
+        if current.algorithm == "Ford-Fulkerson":
+            phases = current.stats.get("phases", 0)
+            augmentations = current.stats.get("augmentations", 0)
+            phase_help += (
+                f" Hasil ini: {augmentations} BFS menemukan jalur dan "
+                f"{max(0, phases - augmentations)} BFS terakhir tidak menemukan jalur."
+            )
         for column, label, stat, help_text in (
-            (columns[0], "BFS / fase", "phases", "Ford-Fulkerson mencari satu augmenting path per BFS. Dinic membentuk level graph per fase BFS, lalu dapat mengirim aliran melalui beberapa path."),
+            (columns[0], "BFS / fase", "phases", phase_help),
             (columns[1], "Penambahan aliran", "augmentations", "Jumlah augmentasi aliran yang dilakukan algoritma."),
             (columns[2], "Pemeriksaan edge", "edge_scans", "Jumlah pemeriksaan edge selama proses algoritma."),
         ):
@@ -339,38 +355,103 @@ def _render_node_editor(graph: GraphModel) -> None:
 
 
 def _baseline_table_rows(
-    graph: GraphModel,
     baseline: ProxyBaseline,
     period: str,
+    show_low_coverage: bool = False,
 ) -> list[dict[str, object]]:
     rows = []
-    for edge_index, edge in enumerate(graph.edges):
-        directions = [(edge.u, edge.v)]
-        if edge.dir == "two":
-            directions.append((edge.v, edge.u))
-        for start, end in directions:
-            observation = baseline.observations.get((start, end, period))
-            rows.append(
-                {
-                    "Edge graf": edge_index + 1,
-                    "Ruas": f"{start} → {end}",
-                    "Kecepatan baseline (km/jam)": (
-                        observation.speed_kmh if observation else None
-                    ),
-                    "Cakupan (%)": (
-                        round(observation.coverage * 100, 1)
-                        if observation and observation.coverage is not None
-                        else None
-                    ),
-                    "Jarak tercakup (m)": (
-                        observation.covered_distance_m if observation else None
-                    ),
-                    "Status cakupan": (
-                        observation.coverage_status if observation else "TIDAK ADA DATA"
-                    ),
-                }
+    for arc in baseline.arcs:
+        observation = baseline.observations.get((arc.start, arc.end, period))
+        if observation and (
+            observation.arc_id != arc.arc_id or observation.edge_id != arc.edge_id
+        ):
+            raise ValueError(
+                f"ID ruas baseline tidak cocok untuk arc {arc.arc_id}."
             )
+        low_coverage = observation is not None and observation.coverage_status == "RENDAH"
+        rows.append(
+            {
+                "Arc (arc_id)": arc.arc_id,
+                "Edge (edge_id)": arc.edge_id,
+                "Ruas": f"{arc.start} → {arc.end}",
+                "Kecepatan baseline (km/jam)": (
+                    observation.speed_kmh
+                    if observation and (show_low_coverage or not low_coverage)
+                    else None
+                ),
+                "Cakupan (%)": (
+                    round(observation.coverage * 100, 1)
+                    if observation and observation.coverage is not None
+                    else None
+                ),
+                "Jarak tercakup (m)": (
+                    observation.covered_distance_m if observation else None
+                ),
+                "Status cakupan": (
+                    observation.coverage_status if observation else "TIDAK ADA DATA"
+                ),
+                "Min-cut jalan-saja": "Ya" if arc.arc_id in ("11", "13") else "",
+            }
+        )
     return rows
+
+
+@st.cache_data(show_spinner=False)
+def _compute_parking_sweep(graph_json: str, parameters_json: str) -> list[dict[str, object]]:
+    source_graph = GraphModel.from_dict(json.loads(graph_json))
+    source_parameters = FlowParameters.from_dict(json.loads(parameters_json))
+    unbounded_value = 1_000_000_000.0
+    rows = []
+
+    for factor in range(1, 9):
+        test_graph = GraphModel.from_dict(source_graph.to_dict())
+        for node in test_graph.nodes.values():
+            if node.pcap is not None:
+                node.pcap *= factor
+        test_parameters = FlowParameters.from_dict(
+            {**asdict(source_parameters), "Q": unbounded_value}
+        )
+        rows.append(
+            {
+                "Kapasitas parkir": f"x{factor}",
+                "Normal": solve_scenario(
+                    test_graph, test_parameters, "normal", repeats=1
+                ).flow_result.max_flow,
+                "Konvoi": solve_scenario(
+                    test_graph, test_parameters, "konvoi", repeats=1
+                ).flow_result.max_flow,
+            }
+        )
+
+    test_graph = GraphModel.from_dict(source_graph.to_dict())
+    for node in test_graph.nodes.values():
+        if node.pcap is not None:
+            node.pcap = unbounded_value
+    test_parameters = FlowParameters.from_dict(
+        {**asdict(source_parameters), "Q": unbounded_value}
+    )
+    rows.append(
+        {
+            "Kapasitas parkir": "Tak terbatas",
+            "Normal": solve_scenario(
+                test_graph, test_parameters, "normal", repeats=1
+            ).flow_result.max_flow,
+            "Konvoi": solve_scenario(
+                test_graph, test_parameters, "konvoi", repeats=1
+            ).flow_result.max_flow,
+        }
+    )
+    return rows
+
+
+def _parking_sweep_rows(
+    graph: GraphModel,
+    parameters: FlowParameters,
+) -> list[dict[str, object]]:
+    return _compute_parking_sweep(
+        json.dumps(graph.to_dict(), sort_keys=True),
+        json.dumps(asdict(parameters), sort_keys=True),
+    )
 
 
 def _render_add_node(graph: GraphModel) -> None:
@@ -670,7 +751,7 @@ def main() -> None:
     </style>""", unsafe_allow_html=True)
     _initialize_state()
     st.markdown("""<div class="hero"><div class="eyebrow">MATEMATIKA DISKRIT / EKSPLORASI JARINGAN</div>
-        <h1>Satu kota.<br>Banyak kemungkinan aliran.</h1>
+        <h1>Simulasi max-flow<br>dengan baseline proxy sebagai konteks</h1>
         <p>Simulasi konvoi Persib di koridor Asia Afrika. Jelajahi jaringan, atur kapasitas,
         dan lihat bagaimana kendaraan mengalir menuju kantong parkir.</p></div>""", unsafe_allow_html=True)
     st.caption("Sumber: persib_konvoi/data · Baseline Juli 2026 adalah proxy Minggu biasa, bukan pengukuran saat konvoi. Proxy tidak mengubah kapasitas model.")
@@ -724,19 +805,40 @@ def main() -> None:
         _render_algorithm_status(results, st.session_state.comparison, parameters.scen)
         _render_results(results, parameters.scen, st.session_state.get("comparison"))
 
+    with st.expander("Sapuan kapasitas parkir · demand tak terbatas"):
+        sweep_rows = _parking_sweep_rows(graph, parameters)
+        sweep_frame = pd.DataFrame(sweep_rows).set_index("Kapasitas parkir")
+        st.line_chart(
+            sweep_frame,
+            x_label="Kapasitas parkir",
+            y_label="Max-flow (smp/jam)",
+        )
+        st.caption(
+            "Garis konvoi mulai berada di bawah normal pada kapasitas parkir x4. "
+            "Kapasitas parkir dan demand tak terbatas dimodelkan dengan batas "
+            "numerik non-pembatas 1.000.000.000."
+        )
+
     left, right = st.columns([1.55, 1])
     with left:
         st.subheader("Peta jaringan")
         result = results.get(parameters.scen) if results else None
         baseline = load_proxy_baseline()
         baseline_period = st.selectbox(
-            "Periode baseline proxy",
+            "Jam baseline",
             baseline.periods,
-            index=baseline.periods.index("07:00-08:00")
-            if "07:00-08:00" in baseline.periods
+            index=baseline.periods.index("13:00-14:00")
+            if "13:00-14:00" in baseline.periods
             else 0,
-            help="Memilih periode hanya mengubah informasi baseline yang ditampilkan, "
+            help="Perubahan jam hanya mengubah informasi baseline yang ditampilkan, "
             "bukan kapasitas atau hasil max-flow.",
+        )
+        show_low_coverage = st.checkbox(
+            "Tampilkan data cakupan rendah",
+            value=False,
+            key="show_low_coverage_baseline",
+            help="Kecepatan berstatus RENDAH disembunyikan secara default. "
+            "Jika diaktifkan, nilainya ditampilkan berwarna abu-abu.",
         )
         st.caption(
             f"Lapisan data: {baseline.label} · {baseline.date_label}. "
@@ -747,7 +849,10 @@ def main() -> None:
             st.caption(f"Menampilkan aliran {result.algorithm} · {parameters.scen}. "
                        "Dinic: biru · Ford-Fulkerson: ungu · semakin gelap, semakin tinggi utilisasi.")
         map_data = st_folium(
-            build_map(graph, parameters, result, baseline, baseline_period),
+            build_map(
+                graph, parameters, result, baseline, baseline_period,
+                show_low_coverage,
+            ),
             height=540,
             use_container_width=True,
             returned_objects=["last_clicked"],
@@ -762,14 +867,30 @@ def main() -> None:
         st.caption("Klik peta untuk memilih lokasi node baru.")
         with st.expander("Tabel baseline proxy per ruas"):
             st.caption(
-                f"Kecepatan harmonik, cakupan, dan status sumber untuk "
-                f"{baseline_period}. Data dengan cakupan rendah tetap ditandai "
-                "RENDAH; ruas tanpa observasi ditampilkan sebagai TIDAK ADA DATA."
+                f"Tabel untuk jam {baseline_period}. Nilai kecepatan RENDAH "
+                f"{'ditampilkan (abu-abu)' if show_low_coverage else 'disembunyikan'}; "
+                "cakupan dan status sumber tetap ditampilkan."
             )
-            st.dataframe(
-                _baseline_table_rows(graph, baseline, baseline_period),
-                hide_index=True,
-                width="stretch",
+            table_rows = _baseline_table_rows(
+                baseline, baseline_period, show_low_coverage
+            )
+            table = pd.DataFrame(table_rows)
+            if show_low_coverage:
+                table = table.style.apply(
+                    lambda row: [
+                        "color: #808080"
+                        if row["Status cakupan"] == "RENDAH"
+                        and column == "Kecepatan baseline (km/jam)"
+                        else ""
+                        for column in row.index
+                    ],
+                    axis=1,
+                )
+            st.dataframe(table, hide_index=True, width="stretch")
+            st.caption(
+                "Sumber: TomTom Traffic Stats (Route Analysis), rata-rata Minggu "
+                "biasa Juli 2026. Proxy, bukan pengukuran konvoi. Proxy tidak "
+                "mengubah kapasitas model."
             )
         if result is None:
             st.markdown(
