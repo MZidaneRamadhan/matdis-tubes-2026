@@ -2,8 +2,9 @@ from html import escape
 
 import folium
 
+from cases.baseline_loader import ProxyBaseline
 from core.flow_model import edge_capacity
-from core.graph_model import FlowParameters, GraphModel
+from core.graph_model import FlowParameters, GraphEdge, GraphModel
 from core.simulation_runner import ScenarioResult
 
 
@@ -45,10 +46,53 @@ def _edge_color(index: int, edge_type: str, result: ScenarioResult | None) -> st
     return palette[0]
 
 
+def _baseline_popup(
+    edge: GraphEdge,
+    baseline: ProxyBaseline | None,
+    period: str | None,
+) -> str:
+    if baseline is None or period is None:
+        return ""
+
+    directions = [(edge.u, edge.v)]
+    if edge.dir == "two":
+        directions.append((edge.v, edge.u))
+
+    details = (
+        "<hr><b>Baseline proxy — bukan input kapasitas</b><br>"
+        f"{escape(baseline.label)} · {escape(baseline.date_label)}<br>"
+        f"Periode: {escape(period)}"
+    )
+    for start, end in directions:
+        observation = baseline.observations.get((start, end, period))
+        safe_direction = f"{escape(start)} → {escape(end)}"
+        if observation is None:
+            details += f"<br>{safe_direction}: TIDAK ADA DATA"
+            continue
+
+        speed = (
+            f"{observation.speed_kmh:.2f} km/jam"
+            if observation.speed_kmh is not None
+            else "Tidak tersedia"
+        )
+        coverage = (
+            f"{observation.coverage:.1%}"
+            if observation.coverage is not None
+            else "Tidak tersedia"
+        )
+        details += (
+            f"<br>{safe_direction}: {speed}"
+            f" · cakupan {coverage} · {escape(observation.coverage_status)}"
+        )
+    return details
+
+
 def build_map(
     graph: GraphModel,
     parameters: FlowParameters,
     result: ScenarioResult | None = None,
+    baseline: ProxyBaseline | None = None,
+    baseline_period: str | None = None,
 ) -> folium.Map:
     graph.validate()
     center = [-6.9195, 107.6095]
@@ -81,6 +125,7 @@ def build_map(
         )
         if result:
             popup += f"<br>Algoritma: {escape(result.algorithm)}<br>Aliran: {_format(flow)} smp/jam"
+        popup += _baseline_popup(edge, baseline, baseline_period)
         if edge.flow:
             folium.PolyLine(
                 locations=[(start.lat, start.lon), (end.lat, end.lon)],
