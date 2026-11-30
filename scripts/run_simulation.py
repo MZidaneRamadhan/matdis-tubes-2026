@@ -8,6 +8,7 @@ import streamlit as st
 from streamlit_folium import st_folium
 
 from algorithms import AlgorithmRegistry
+from cases.baseline_loader import ProxyBaseline, load_proxy_baseline
 from cases.scenario_loader import load_persib_scenario
 from core.flow_model import build_flow_arcs, edge_capacity
 from core.graph_model import (
@@ -335,6 +336,41 @@ def _render_node_editor(graph: GraphModel) -> None:
         ]
         _clear_results()
         st.rerun()
+
+
+def _baseline_table_rows(
+    graph: GraphModel,
+    baseline: ProxyBaseline,
+    period: str,
+) -> list[dict[str, object]]:
+    rows = []
+    for edge_index, edge in enumerate(graph.edges):
+        directions = [(edge.u, edge.v)]
+        if edge.dir == "two":
+            directions.append((edge.v, edge.u))
+        for start, end in directions:
+            observation = baseline.observations.get((start, end, period))
+            rows.append(
+                {
+                    "Edge graf": edge_index + 1,
+                    "Ruas": f"{start} → {end}",
+                    "Kecepatan baseline (km/jam)": (
+                        observation.speed_kmh if observation else None
+                    ),
+                    "Cakupan (%)": (
+                        round(observation.coverage * 100, 1)
+                        if observation and observation.coverage is not None
+                        else None
+                    ),
+                    "Jarak tercakup (m)": (
+                        observation.covered_distance_m if observation else None
+                    ),
+                    "Status cakupan": (
+                        observation.coverage_status if observation else "TIDAK ADA DATA"
+                    ),
+                }
+            )
+    return rows
 
 
 def _render_add_node(graph: GraphModel) -> None:
@@ -692,11 +728,26 @@ def main() -> None:
     with left:
         st.subheader("Peta jaringan")
         result = results.get(parameters.scen) if results else None
+        baseline = load_proxy_baseline()
+        baseline_period = st.selectbox(
+            "Periode baseline proxy",
+            baseline.periods,
+            index=baseline.periods.index("07:00-08:00")
+            if "07:00-08:00" in baseline.periods
+            else 0,
+            help="Memilih periode hanya mengubah informasi baseline yang ditampilkan, "
+            "bukan kapasitas atau hasil max-flow.",
+        )
+        st.caption(
+            f"Lapisan data: {baseline.label} · {baseline.date_label}. "
+            "Kecepatan dan cakupan ditampilkan sebagai konteks; tidak digunakan "
+            "untuk menghitung kapasitas atau hasil solver."
+        )
         if result:
             st.caption(f"Menampilkan aliran {result.algorithm} · {parameters.scen}. "
                        "Dinic: biru · Ford-Fulkerson: ungu · semakin gelap, semakin tinggi utilisasi.")
         map_data = st_folium(
-            build_map(graph, parameters, result),
+            build_map(graph, parameters, result, baseline, baseline_period),
             height=540,
             use_container_width=True,
             returned_objects=["last_clicked"],
@@ -709,6 +760,17 @@ def main() -> None:
                 st.session_state.map_click = location
                 st.session_state.map_location_version += 1
         st.caption("Klik peta untuk memilih lokasi node baru.")
+        with st.expander("Tabel baseline proxy per ruas"):
+            st.caption(
+                f"Kecepatan harmonik, cakupan, dan status sumber untuk "
+                f"{baseline_period}. Data dengan cakupan rendah tetap ditandai "
+                "RENDAH; ruas tanpa observasi ditampilkan sebagai TIDAK ADA DATA."
+            )
+            st.dataframe(
+                _baseline_table_rows(graph, baseline, baseline_period),
+                hide_index=True,
+                width="stretch",
+            )
         if result is None:
             st.markdown(
                 """
