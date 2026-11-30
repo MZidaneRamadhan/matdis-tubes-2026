@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import math
 
 from core.graph_model import FlowParameters, GraphEdge, GraphModel
 
@@ -35,16 +36,23 @@ def edge_capacity(edge: GraphEdge, parameters: FlowParameters, scenario: str) ->
 
 
 def build_flow_arcs(
-    graph: GraphModel, parameters: FlowParameters, scenario: str
+    graph: GraphModel,
+    parameters: FlowParameters,
+    scenario: str,
+    road_capacity_multiplier: float = 1.0,
 ) -> list[FlowArc]:
     if scenario not in ("normal", "konvoi"):
         raise ValueError(f"Skenario aliran tidak dikenal: {scenario!r}.")
+    if not math.isfinite(road_capacity_multiplier) or not 0 <= road_capacity_multiplier <= 1:
+        raise ValueError("Pengali kapasitas jalan harus berada di antara 0 dan 1.")
 
     arcs: list[FlowArc] = []
     for index, edge in enumerate(graph.edges):
         if not edge.flow:
             continue
         capacity = edge_capacity(edge, parameters, scenario)
+        if road_capacity_multiplier != 1.0:
+            capacity = int(round(capacity * road_capacity_multiplier))
         arcs.append(FlowArc(edge.u, edge.v, capacity, edge_id=index))
         if edge.dir == "two":
             arcs.append(FlowArc(edge.v, edge.u, capacity, edge_id=index))
