@@ -29,6 +29,9 @@ from core.simulation_runner import (
 from core.visualizer import ALGORITHM_PALETTES, build_map
 
 
+DEFAULT_BEBAN_DASAR_PERSEN = (0, 25, 50, 60, 70, 75, 80, 85, 90)
+
+
 def _clear_results() -> None:
     st.session_state.results = None
     st.session_state.comparison = None
@@ -454,6 +457,79 @@ def _parking_sweep_rows(
     )
 
 
+def _solve_road_load_point(
+    graph_json: str,
+    parameters_json: str,
+    load_percent: int,
+) -> dict[str, object]:
+    graph = GraphModel.from_dict(json.loads(graph_json))
+    parameters = FlowParameters.from_dict(json.loads(parameters_json))
+    parameters.bg = False
+    parameters.Q = 5000
+    multiplier = 1 - load_percent / 100
+    return {
+        "Beban dasar jalan (%)": load_percent,
+        "Normal": solve_scenario(
+            graph,
+            parameters,
+            "normal",
+            repeats=1,
+            road_capacity_multiplier=multiplier,
+        ).flow_result.max_flow,
+        "Konvoi": solve_scenario(
+            graph,
+            parameters,
+            "konvoi",
+            repeats=1,
+            road_capacity_multiplier=multiplier,
+        ).flow_result.max_flow,
+    }
+
+
+@st.cache_data(show_spinner=False)
+def _compute_road_load_point(
+    graph_json: str,
+    parameters_json: str,
+    load_percent: int,
+) -> dict[str, object]:
+    return _solve_road_load_point(graph_json, parameters_json, load_percent)
+
+
+@st.cache_data(show_spinner=False)
+def _compute_road_load_sweep(
+    graph_json: str,
+    parameters_json: str,
+) -> list[dict[str, object]]:
+    return [
+        _solve_road_load_point(graph_json, parameters_json, load_percent)
+        for load_percent in DEFAULT_BEBAN_DASAR_PERSEN
+    ]
+
+
+def _road_load_sweep_rows(
+    graph: GraphModel,
+    parameters: FlowParameters,
+) -> list[dict[str, object]]:
+    return _compute_road_load_sweep(
+        json.dumps(graph.to_dict(), sort_keys=True),
+        json.dumps(asdict(parameters), sort_keys=True),
+    )
+
+
+def _road_load_point(
+    graph: GraphModel,
+    parameters: FlowParameters,
+    load_percent: int,
+) -> dict[str, object]:
+    if not 0 <= load_percent <= 90:
+        raise ValueError("Beban dasar jalan harus berada antara 0 dan 90 persen.")
+    return _compute_road_load_point(
+        json.dumps(graph.to_dict(), sort_keys=True),
+        json.dumps(asdict(parameters), sort_keys=True),
+        load_percent,
+    )
+
+
 def _render_add_node(graph: GraphModel) -> None:
     st.subheader("Tambah node dari peta")
     location = st.session_state.map_click
@@ -817,6 +893,54 @@ def main() -> None:
             "Garis konvoi mulai berada di bawah normal pada kapasitas parkir x4. "
             "Kapasitas parkir dan demand tak terbatas dimodelkan dengan batas "
             "numerik non-pembatas 1.000.000.000."
+        )
+
+    with st.expander("Sapuan beban dasar lalu lintas"):
+        beban_dasar_persen = st.slider(
+            "Beban dasar lalu lintas (% kapasitas jalan)",
+            min_value=0,
+            max_value=90,
+            value=0,
+            step=1,
+            key="road_load_sensitivity_percent",
+        )
+        road_sweep_rows = _road_load_sweep_rows(graph, parameters)
+        road_sweep_frame = pd.DataFrame(road_sweep_rows)
+        st.line_chart(
+            road_sweep_frame,
+            x="Beban dasar jalan (%)",
+            y=["Normal", "Konvoi"],
+            x_label="Beban dasar lalu lintas (% kapasitas jalan)",
+            y_label="Max-flow (smp/jam)",
+        )
+        selected_point = next(
+            (
+                row for row in road_sweep_rows
+                if row["Beban dasar jalan (%)"] == beban_dasar_persen
+            ),
+            None,
+        )
+        if selected_point is None:
+            selected_point = _road_load_point(
+                graph, parameters, beban_dasar_persen
+            )
+        normal_column, convoy_column = st.columns(2)
+        normal_column.metric(
+            f"Max-flow normal · beban dasar {beban_dasar_persen}%",
+            f"{selected_point['Normal']:,.0f} smp/jam",
+        )
+        convoy_column.metric(
+            f"Max-flow konvoi · beban dasar {beban_dasar_persen}%",
+            f"{selected_point['Konvoi']:,.0f} smp/jam",
+        )
+        st.caption(
+            "Skenario sensitivitas, bukan pengukuran. Proxy TomTom tidak dapat "
+            "dikonversi menjadi beban dasar. Parkir mulai bukan satu-satunya "
+            "bottleneck sekitar 74% untuk konvoi dan 83% untuk normal. Pengali "
+            "m = 1 - beban dasar; "
+            "hanya kapasitas arc jalan yang dikalikan. Demand ditetapkan 5.000 "
+            "smp/jam dan kapasitas parkir mengikuti graf. Eksperimen ini terpisah "
+            "dari opsi Kurangi beban dasar lalu lintas."
         )
 
     left, right = st.columns([1.55, 1])
