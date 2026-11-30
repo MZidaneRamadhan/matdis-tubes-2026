@@ -53,6 +53,7 @@ class GraphEdge:
     bg: float = 0
     hit: bool = False
     flow: bool = True
+    convoy_capacity: float | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "GraphEdge":
@@ -70,6 +71,7 @@ class GraphEdge:
             bg=float(data.get("bg", 0)),
             hit=bool(data.get("hit", False)),
             flow=bool(data.get("flow", True)),
+            convoy_capacity=None if data.get("convoy_capacity") in (None, "") else float(data["convoy_capacity"]),
         )
         if edge.u == edge.v:
             raise ValueError("Sebuah edge tidak dapat menghubungkan node ke dirinya sendiri.")
@@ -84,7 +86,8 @@ class GraphEdge:
         ):
             if not math.isfinite(value) or value < 0:
                 raise ValueError(f"{name.capitalize()} harus berupa angka non-negatif.")
-        for name, value in (("lebar jalan", edge.w), ("kapasitas manual", edge.man)):
+        for name, value in (("lebar jalan", edge.w), ("kapasitas manual", edge.man),
+                            ("kapasitas konvoi", edge.convoy_capacity)):
             if value is not None and (not math.isfinite(value) or value < 0):
                 raise ValueError(f"{name.capitalize()} harus berupa angka non-negatif.")
         return edge

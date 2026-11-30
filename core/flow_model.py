@@ -20,6 +20,9 @@ class FlowArc:
 
 
 def edge_capacity(edge: GraphEdge, parameters: FlowParameters, scenario: str) -> float:
+    # Kapasitas efektif dari dataset Persib sudah memperhitungkan gangguan.
+    if edge.man is not None and edge.convoy_capacity is not None:
+        return edge.convoy_capacity if scenario == "konvoi" else edge.man
     if edge.man is not None:
         capacity = edge.man
     else:
