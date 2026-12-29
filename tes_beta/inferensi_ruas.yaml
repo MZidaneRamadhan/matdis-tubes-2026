@@ -1,0 +1,22 @@
+base_scenario: ../cases/scenarios/asia_afrika.yaml
+
+# Nomor dalam predikat mengacu pada ID simpul di skenario.
+nodes:
+  5: J5
+  10: J10
+
+queries:
+  - kapasitas_menurun(5, 10)
+proof_query: 1
+
+rules:
+  - head: ruas_terdampak_konvoi(?1, ?2)
+    body:
+      - ruas_koridor(?1, ?2)
+      - ujung_ruas(?1, ?2, ?3)
+      - simpul_macet(?3)
+  - head: kapasitas_menurun(?1, ?2)
+    body:
+      - ruas_terdampak_konvoi(?1, ?2)
+      - konvoi_aktif
+      - reduksi_aktif(?1, ?2)

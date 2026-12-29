@@ -1,0 +1,53 @@
+# Modul 8, Kelompok 032. Nomor ini hanya berlaku dalam basis pengetahuan ini.
+locations:
+  1: Simpang Lima
+  2: Jalan Asia Afrika
+  3: Alun-alun
+  4: Pendopo Kota Bandung
+
+facts:
+  - jalur_konvoi(1)
+  - jalur_konvoi(2)
+  - jalur_konvoi(4)
+  - parkir_badan_jalan(2)
+  - pengawasan_imbauan(2)
+  - massa_membludak(2)
+  - mobil_potong_jalur(1)
+  - parkir_resmi_terbatas(3)
+  - terhubung(1, 2)
+  - terhubung(2, 3)
+  - terhubung(2, 4)
+
+rules:
+  - head: parkir_liar_marak(?1)
+    body:
+      - parkir_badan_jalan(?1)
+      - pengawasan_imbauan(?1)
+  - head: kapasitas_jalur_turun(?1)
+    body:
+      - parkir_liar_marak(?1)
+      - massa_membludak(?1)
+  - head: wajib_pengalihan_arus(?1)
+    body:
+      - kapasitas_jalur_turun(?1)
+      - jalur_konvoi(?1)
+  - head: gangguan_masuk_koridor(?1, ?2)
+    body:
+      - mobil_potong_jalur(?1)
+      - terhubung(?1, ?2)
+      - jalur_konvoi(?2)
+  - head: macet_menjalar(?1, ?2)
+    body:
+      - wajib_pengalihan_arus(?1)
+      - terhubung(?1, ?2)
+      - parkir_resmi_terbatas(?2)
+
+queries:
+  - parkir_liar_marak(?1)
+  - kapasitas_jalur_turun(?1)
+  - wajib_pengalihan_arus(2)
+  - macet_menjalar(?1, ?2)
+  - wajib_pengalihan_arus(3)
+
+# Nomor kueri yang dijabarkan dalam analisis unifikasi dan resolusi.
+proof_query: 3

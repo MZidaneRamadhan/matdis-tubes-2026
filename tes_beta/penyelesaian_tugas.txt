@@ -1,0 +1,157 @@
+MODUL 9 — UNIFIKASI DAN RESOLUSI
+================================
+Studi kasus lanjutan Modul 8, Kelompok 032
+Parkir liar saat konvoi Persib di koridor Simpang Lima–Pendopo, Bandung
+
+Acuan materi
+------------
+Dalam Modul8_Kelompok.zip, Tugas B pada laporan Kelompok 032 menjelaskan
+argumen kebijakan. Berkas prolog_kb.pl memuat 11 fakta dan 5 aturan.
+Berkas task_kelompok.py menguji 5 kueri. Di sini, tes_beta/inferensi.yaml
+menyimpan basis pengetahuan dan kueri tersebut. Python menjalankan unifikasi
+dan resolusi sehingga setiap substitusi bisa diperiksa.
+
+Jalankan dari folder utama proyek
+    python tes_beta/tutorial01.py
+    python tes_beta/task_kelompok.py
+    python tes_beta/task_kelompok.py --query "gangguan_masuk_koridor(1, ?2)"
+
+Notasi
+------
+Angka biasa menyatakan lokasi. Tanda tanya diikuti angka menyatakan
+variabel dalam parser Python ini. Misalnya, terhubung(1, ?2) menanyakan
+lokasi tujuan dari Simpang Lima. Notasi ini khusus untuk contoh YAML.
+Prolog dalam arsip menggunakan nama lokasi dan variabel berawalan kapital.
+
+    1   Simpang Lima             titik masuk
+    2   Jalan Asia Afrika        ruas utama
+    3   Alun-alun                kantong parkir
+    4   Pendopo Kota Bandung     tujuan konvoi
+
+TASK INDIVIDU — UNIFIKASI
+-------------------------
+Term mewakili nilai, variabel, atau hasil fungsi. Predikat menyatakan sifat
+atau relasi antarterm. Pada terhubung(1, 2), kedua angka adalah term dan
+terhubung adalah predikat berargumen dua.
+
+Unifikasi mencari substitusi paling umum (MGU) agar dua ekspresi identik.
+    terhubung(1, ?2) dengan terhubung(1, 2) menghasilkan {?2 = 2}.
+    terhubung(1, ?1) dengan terhubung(3, 4) gagal karena 1 berbeda dari 3.
+    p(5, ?2, f(?3)) dengan p(5, 10, f(6)) menghasilkan {?2 = 10, ?3 = 6}.
+    p(?1, ?1) dengan p(5, ?2) menghasilkan {?1 = 5, ?2 = 5}.
+
+Setiap kemunculan variabel yang sama harus mendapat nilai yang konsisten.
+Occurs check menolak pengikatan seperti ?1 = f(?1) karena substitusi itu
+akan menghasilkan ekspresi yang terus membesar.
+
+TASK KELOMPOK A — ANALISIS RANTAI UNIFIKASI
+--------------------------------------------
+Pertanyaan utama dalam model ini adalah apakah fakta tentang parkir liar
+mendukung pengalihan arus di Jalan Asia Afrika.
+
+Fakta dasar sesuai urutan YAML dan nomor klausa pada program
+    C6   jalur_konvoi(1)
+    C7   jalur_konvoi(2)
+    C8   jalur_konvoi(4)
+    C9   parkir_badan_jalan(2)
+    C10  pengawasan_imbauan(2)
+    C11  massa_membludak(2)
+    C12  mobil_potong_jalur(1)
+    C13  parkir_resmi_terbatas(3)
+    C14  terhubung(1, 2)
+    C15  terhubung(2, 3)
+    C16  terhubung(2, 4)
+
+Lima aturan logika orde pertama (FOL)
+Setiap variabel berlaku universal dalam lingkup satu aturan. Semua premis
+yang dihubungkan dengan ∧ harus terpenuhi untuk menarik kesimpulan.
+
+R1  ∀?1 ((parkir_badan_jalan(?1) ∧ pengawasan_imbauan(?1))
+         → parkir_liar_marak(?1))
+R2  ∀?1 ((parkir_liar_marak(?1) ∧ massa_membludak(?1))
+         → kapasitas_jalur_turun(?1))
+R3  ∀?1 ((kapasitas_jalur_turun(?1) ∧ jalur_konvoi(?1))
+         → wajib_pengalihan_arus(?1))
+R4  ∀?1 ∀?2 ((mobil_potong_jalur(?1) ∧ terhubung(?1, ?2) ∧ jalur_konvoi(?2))
+             → gangguan_masuk_koridor(?1, ?2))
+R5  ∀?1 ∀?2 ((wajib_pengalihan_arus(?1) ∧ terhubung(?1, ?2)
+             ∧ parkir_resmi_terbatas(?2)) → macet_menjalar(?1, ?2))
+
+Hasil dan penalaran untuk lima kueri Modul 8
+1. parkir_liar_marak(?1) menghasilkan {?1 = 2}.
+   R1 menerapkan modus ponens pada dua premis. Kendaraan parkir di badan
+   Jalan Asia Afrika (C9) dan pengawasan sebatas imbauan (C10).
+2. kapasitas_jalur_turun(?1) menghasilkan {?1 = 2}.
+   R2 menggabungkan hasil R1 dengan fakta massa membludak (C11).
+   Kedua aturan membentuk rantai dua langkah.
+3. wajib_pengalihan_arus(2) menghasilkan True.
+   R3 menggabungkan turunnya kapasitas dari R2 dengan status jalan
+   sebagai jalur konvoi (C7). Rantai R1 → R2 → R3 menerapkan modus ponens
+   tiga kali dengan memeriksa premis tambahan di setiap langkah.
+4. macet_menjalar(?1, ?2) menghasilkan {?1 = 2, ?2 = 3}.
+   R5 memakai hasil R3. Jalan Asia Afrika terhubung ke Alun-alun (C15)
+   dan Pendopo (C16). Hanya Alun-alun memenuhi syarat parkir resmi
+   terbatas (C13). Jadi hanya pasangan (2, 3) yang lolos.
+5. wajib_pengalihan_arus(3) menghasilkan False.
+   R3 membutuhkan bukti kapasitas turun dan status jalur konvoi untuk
+   lokasi 3. Keduanya tidak dapat dibuktikan. Dalam asumsi dunia tertutup,
+   False berarti bukti tidak ditemukan di basis pengetahuan ini.
+
+Kueri tambahan dari aplikasi Modul 8
+    gangguan_masuk_koridor(1, ?2) menghasilkan {?2 = 2}.
+R4 memakai C12, C14, dan C7 untuk menghubungkan mobil yang memotong jalur
+di Simpang Lima dengan gangguan arus masuk ke Jalan Asia Afrika.
+
+Penelusuran mundur kueri 3
+Program mencocokkan wajib_pengalihan_arus(2) dengan kepala R3 sehingga
+MGU = {?1 = 2}. Subgoal pertama, kapasitas_jalur_turun(2), cocok dengan
+kepala R2. Subgoal parkir_liar_marak(2) kemudian cocok dengan kepala R1.
+Setiap aturan memiliki variabel lokal sendiri dan ketiganya terikat ke 2.
+Fakta C9, C10, C11, dan C7 cocok tanpa substitusi tambahan (MGU kosong).
+
+TASK KELOMPOK B — BENTUK KLAUSA DAN RESOLUSI
+----------------------------------------------
+Implikasi dengan beberapa premis menjadi disjungsi yang memuat negasi
+setiap premis dan kesimpulan positif. Untuk kueri 3, klausa yang dipakai
+adalah C1–C3 dan empat fakta. C4 dan C5 tidak diperlukan dalam bukti ini.
+
+C1  ¬parkir_badan_jalan(?1) ∨ ¬pengawasan_imbauan(?1) ∨ parkir_liar_marak(?1)
+C2  ¬parkir_liar_marak(?1) ∨ ¬massa_membludak(?1) ∨ kapasitas_jalur_turun(?1)
+C3  ¬kapasitas_jalur_turun(?1) ∨ ¬jalur_konvoi(?1) ∨ wajib_pengalihan_arus(?1)
+C17 ¬wajib_pengalihan_arus(2)   (negasi kesimpulan)
+
+Mulai dari C17. Setiap langkah menyatukan sepasang literal komplementer
+dan mempertahankan literal yang tersisa.
+1. Dengan C3 diperoleh ¬kapasitas_jalur_turun(2) ∨ ¬jalur_konvoi(2).
+2. Dengan C2 diperoleh ¬parkir_liar_marak(2) ∨ ¬massa_membludak(2)
+   ∨ ¬jalur_konvoi(2).
+3. Dengan C1 diperoleh ¬parkir_badan_jalan(2) ∨ ¬pengawasan_imbauan(2)
+   ∨ ¬massa_membludak(2) ∨ ¬jalur_konvoi(2).
+4. C9 menyisakan ¬pengawasan_imbauan(2) ∨ ¬massa_membludak(2)
+   ∨ ¬jalur_konvoi(2).
+5. C10 menyisakan ¬massa_membludak(2) ∨ ¬jalur_konvoi(2).
+6. C11 menyisakan ¬jalur_konvoi(2).
+7. C7 menghasilkan □ (klausa kosong).
+
+Kesimpulan
+Negasi goal bertentangan dengan basis pengetahuan. Dengan demikian,
+wajib_pengalihan_arus(2) terbukti dalam model Kelompok 032. Jika fakta
+massa_membludak(2) dihapus, R1 tetap berhasil tetapi R2 dan R3 gagal.
+Uji ini memperlihatkan peran setiap premis dalam rantai inferensi.
+
+CONTOH TAMBAHAN — KAPASITAS RUAS J5 KE J10
+--------------------------------------------
+    python tes_beta/task_kelompok.py tes_beta/inferensi_ruas.yaml
+
+Contoh ini memakai penomoran tersendiri. Angka 5 dan 10 merujuk pada J5
+dan J10 di cases/scenarios/asia_afrika.yaml. Pada skenario konvoi, salah
+satu ujung yang macet sudah cukup untuk memenuhi aturan ruas terdampak.
+Dengan reduksi aktif, kapasitas_menurun(5, 10) terbukti.
+
+    Kapasitas awal       4 × 1700 = 6800 kendaraan/jam
+    Reduksi konvoi 40%   6800 × (1 − 0,4) = 4080 kendaraan/jam
+    Kapasitas efektif    4080 − 2157 = 1923 kendaraan/jam
+
+Angka tersebut berasal dari parameter graf. Aturan Modul 8 menyatakan
+penurunan kapasitas secara kualitatif. Penentuan min-cut memerlukan
+perhitungan aliran pada jaringan.
